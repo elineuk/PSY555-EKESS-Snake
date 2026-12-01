@@ -1,7 +1,7 @@
 "use strict";
 
 //TODO: make snake (without plagarising literally everything ever)
-//TODO: collision so the snake doesnt go into the other side of the board --DONE FOR BOARDS I THINK
+//TODO: collision so the snake doesnt go into the other side of the board --DONE (see checkCollision)
 //TODO: once the logic for room creation works, hardcode the various rooms and target locations
 //TODO: hardcode the second player movements
 //TODO: get the click time and data out from the website and into a file or into a csv?
@@ -35,11 +35,7 @@ function loadGame(){
     //start movement, rest of the logic code is down below
     gameStarted = true;
     console.log("GAME STARTED")
-    gameInterval = setInterval(() => {
-        move();
-        // checkCollision();
-        draw();
-    }, playerMovementSpeed);
+    startLoop();
 
 }
 
@@ -54,9 +50,15 @@ const column = Number(getComputedStyle(root).getPropertyValue("--columns"));
 const row = Number(getComputedStyle(root).getPropertyValue("--rows"));
 const size = parseFloat(getComputedStyle(root).getPropertyValue("--sizeOfCells"));
 
+//BUG FIX: how many columns the player's board has RIGHT NOW (doubles when the boards are combined).
+//The wall check and the target spawning both use this.
+let currentColumns = column;
+
 
 function changeRoomType(mode) {
     if (mode === '1') {
+        currentColumns = column * 2;
+
         document.querySelector(".experiment-board-left").style.borderRight = "none"
         document.querySelector(".experiment-board-left").style.gridTemplateColumns = `repeat(${column * 2}, ${size}px)`;
 
@@ -70,15 +72,20 @@ function changeRoomType(mode) {
     }
 
     else {
+        currentColumns = column;
 
-        document.querySelector(".experiment-display").style = "flex";
+        //if we were on the far half of the combined board, move the player and target back inside the smaller board
+        if (player[0].x > column) player[0].x = column;
+        if (target.x > column) target = positionTarget();
 
-        document.querySelector(".experiment-board-left").style.border = "1px solid blue";
+        document.querySelector(".experiment-display").style.display = "flex";
+
+        document.querySelector(".experiment-board-left").style.border = "1px solid var(--lapis)";
         document.querySelector(".experiment-board-left").style.gridTemplateColumns = `repeat(${column}, ${size}px)`;
         document.querySelector(".experiment-board-left").style.gridTemplateRows = `repeat(${row}, ${size}px)`;
 
         document.querySelector(".experiment-board-right").style.display = "grid";
-        document.querySelector(".experiment-board-right").style.border = "1px solid red"
+        document.querySelector(".experiment-board-right").style.border = "1px solid var(--terracotta)"
         document.querySelector(".experiment-board-right").style.gridTemplateColumns = `repeat(${column}, ${size}px)`;
         document.querySelector(".experiment-board-right").style.gridTemplateRows = `repeat(${row}, ${size}px)`;
 
@@ -106,11 +113,23 @@ let target = positionTarget();
 
 let direction = 'up'
 
+//BUG FIX: key presses wait here and are used one per tick, so two quick turns (e.g. around a corner) aren't lost
+let directionQueue = [];
+
 let gameInterval;
-let playerMovementSpeed = 200;
+let playerMovementSpeed = 250;
 let opponentMovementSpeed = playerMovementSpeed * 1.02
 
 let gameStarted = false;
+
+//one place to (re)start the game loop, so we don't repeat this block
+function startLoop() {
+    clearInterval(gameInterval);
+    gameInterval = setInterval(() => {
+        move();
+        draw();
+    }, playerMovementSpeed);
+}
 
 function draw(){
     board.innerHTML = '';
@@ -177,88 +196,118 @@ function createTarget() {
 
 //SINCE WE'RE HARDCODING TARGETS PER LEVEL, THIS IS REDUNDANT LIKELY AND I HAVE COMMENTED WHAT IT MAY LOOK LIKE ABOVE
 function positionTarget() {
-    const x = Math.floor(Math.random() * column) + 1;
+    const x = Math.floor(Math.random() * currentColumns) + 1;
     const y = Math.floor(Math.random() * row) + 1;
     return {x, y};
 }
 
 function move() {
-    const playerPosition = player[0]
+    //take the next queued turn (if there is one)
+    if (directionQueue.length > 0) {
+        direction = directionQueue.shift();
+    }
+
+    //BUG FIX: make a NEW position instead of editing the head in place.
+    //Before, player[0] was changed directly and then unshifted, so the array ended up holding the same object twice.
+    const newHead = { x: player[0].x, y: player[0].y };
     switch (direction) {
         case 'up':
-            playerPosition.y--;
+            newHead.y--;
             break;
         case 'down':
-            playerPosition.y++;
+            newHead.y++;
             break;
         case 'left':
-            playerPosition.x--;
+            newHead.x--;
             break;
         case 'right':
-            playerPosition.x++;
+            newHead.x++;
             break;
     }
-    player.unshift(playerPosition);
 
+    //BUG FIX: check the wall BEFORE moving. The player stays on the last valid cell, so nothing is ever drawn
+    //outside the grid (drawing at row 21 / column 0 made the grid grow an extra row for a frame).
+    if (checkCollision(newHead)) {
+        gameOver();
+        return;
+    }
 
-    //TODO: IT STILL INCREASES THE SIZE, MAKE SURE IT DOESN'T DO THAT
-    //TODO: BORDER COLLISION
+    player.unshift(newHead);
+    //always remove the tail, the player stays one cell long (this was the "it still increases the size" TODO)
+    player.pop();
+
     //IF YOU TOUCH THE TARGET, GET THE INFO FOR THE TARGET OUT AND SEND IT ALL AS A CSV LATER
-    if (playerPosition.x === target.x && playerPosition.y === target.y) {
+    if (newHead.x === target.x && newHead.y === target.y) {
         //MAKE NEW TARGET, WHICH WE DON'T DO AS WE GENERATE A WHOLE NEW BOARD AND STUFF I THINK
         target = positionTarget()
-        clearInterval(gameInterval);
-        gameInterval = setInterval(() => {
-            move();
-            // checkCollision();
-            draw();
-        }, playerMovementSpeed)
+        startLoop();
     }
-    else {
-        player.pop();
-    }
+}
+
+//true if the position is outside the board
+function checkCollision(position) {
+    return position.x < 1 || position.x > currentColumns ||
+        position.y < 1 || position.y > row;
+}
+
+//player hit a wall: stop, flash the board, then put the player back at the start
+function gameOver() {
+    console.log("HIT WALL");
+    clearInterval(gameInterval);
+    gameStarted = false;
+    board.classList.add("crashed");
+    setTimeout(resetPlayer, 1000);
+}
+
+function resetPlayer() {
+    board.classList.remove("crashed");
+    player = [{ x: column / 2, y: row }];
+    direction = 'up';
+    directionQueue = [];
+    //the target is kept where it was, change this if a crash should also reset the target
+    gameStarted = true;
+    startLoop();
 }
 
 
 function handleMovement(event) {
     if (!gameStarted) {
+        return;
     }
 
-    else {
-        switch (event.key) {
-            case 'ArrowUp':
-                direction = 'up'
-                break;
-            case 'w':
-                direction = 'up'
-                break;
+    let newDirection;
 
-            case 'ArrowLeft':
-                direction = 'left'
-                break;
-            case 'a':
-                direction = 'left'
-                break;
+    switch (event.key) {
+        case 'ArrowUp':
+        case 'w':
+            newDirection = 'up'
+            break;
 
-            case 's':
-                direction = 'down'
-                break;
-            case 'ArrowDown':
-                direction = 'down'
-                break;
+        case 'ArrowLeft':
+        case 'a':
+            newDirection = 'left'
+            break;
 
-            case 'd':
-                direction = 'right'
-                break;
-            case 'ArrowRight':
-                direction = 'right'
-                break;
-        }
+        case 'ArrowDown':
+        case 's':
+            newDirection = 'down'
+            break;
+
+        case 'ArrowRight':
+        case 'd':
+            newDirection = 'right'
+            break;
+
+        default:
+            return;
+    }
+
+    //stops the arrow keys scrolling the page
+    event.preventDefault();
+
+    //only add the turn if it's different from the last thing we're heading in (max 2 waiting)
+    const lastDirection = directionQueue.length > 0 ? directionQueue[directionQueue.length - 1] : direction;
+    if (newDirection !== lastDirection && directionQueue.length < 2) {
+        directionQueue.push(newDirection);
     }
 }
-
-
-// TODO: Collision Checking for when i can fix the board switching with the player
-// function checkCollision() {
-//
-// }

@@ -1,3 +1,6 @@
+/*(@import must be first in the file) Falls back to Georgia if the font can't load (e.g. offline)*/
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&display=swap');
+
 /*IF YOU WANT TO EXPERIMENT WITH THE SIZE OF THE CELLS HERE, CHANGE THESE VALUES ONLY.*/
 :root {
     --columns: 20;
@@ -5,13 +8,71 @@
     --sizeOfCells: 20px;
 }
 
+/*THEME COLOURS - change these to re-colour the whole temple*/
+:root {
+    --night-stone: #1d1712;   /*page background*/
+    --wall-stone: #2e251c;    /*panels, buttons*/
+    --floor: #4a3b2c;         /*board floor tiles*/
+    --grout: #3a2e22;         /*lines between floor tiles*/
+    --gold: #e0b23c;          /*target, headings, trim*/
+    --sandstone: #e8d9b5;     /*body text*/
+    --jade: #3fae82;          /*the snake*/
+    --jade-dark: #1f6b4d;
+    --lapis: #4f86d9;         /*YOU side (was blue)*/
+    --terracotta: #d9674a;    /*OPPONENT side (was red)*/
+}
+
 body {
-    background-color: white;
+    background-color: var(--night-stone);
+    background-image: radial-gradient(ellipse at center, #3b2e21 0%, var(--night-stone) 70%);
+    color: var(--sandstone);
+    font-family: Georgia, "Palatino Linotype", serif;
     display: flex;
     align-items: center;
     justify-content: center;
     height: 100vh;
     margin: 0;
+}
+
+h1 {
+    font-family: Cinzel, Georgia, serif;
+    font-weight: 700;
+    color: var(--gold);
+    letter-spacing: 0.08em;
+    text-shadow: 0 2px 0 #000;
+}
+
+/*Start screen*/
+#startButton {
+    text-align: center;
+}
+
+#startText {
+    font-size: 3.5rem;
+    margin-bottom: 1.5rem;
+}
+
+/*Buttons look like carved stone slabs*/
+button {
+    font-family: Cinzel, Georgia, serif;
+    font-weight: 700;
+    font-size: 1rem;
+    letter-spacing: 0.06em;
+    color: var(--gold);
+    background: linear-gradient(var(--wall-stone), #241c14);
+    border: 2px solid var(--gold);
+    padding: 10px 28px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: var(--gold);
+    color: var(--night-stone);
+}
+
+button:focus-visible {
+    outline: 3px solid var(--sandstone);
+    outline-offset: 3px;
 }
 
 /*Everything on the Page*/
@@ -28,18 +89,24 @@ body {
 
 /*Text at the top of the screen*/
 .collected-targets {
-
+    margin-bottom: 4px;
 }
 
-/*The grids container*/
+.collected-targets h1 {
+    font-size: 1.6rem;
+    margin: 10px 0;
+}
+
+/*The grids container - a gold-trimmed frame, split blue/red for YOU/OPPONENT*/
 .experiment-display {
     height:100%;
     width:100%;
     left: 0px;
     top: 0px;
-    border: 2px solid;
-    border-image: linear-gradient(to right, blue 50%, red 50%) 1;
+    border: 0px solid;
+    /*border-image: linear-gradient(to right, var(--lapis) 50%, var(--terracotta) 50%) 1;*/
     display: flex;
+    box-shadow: 0 0 0 3px var(--gold), 0 12px 40px rgba(0, 0, 0, 0.6);
 }
 
 /*An individual grid instance*/
@@ -55,7 +122,7 @@ body {
     margin-top: 10px;
 }
 
-/*Both grids*/
+/*Both grids - stone floor tiles drawn with the grid lines, one tile per cell*/
 .experiment-board-left, .experiment-board-right {
     display: grid;
     /*grid (quantity, size) */
@@ -63,27 +130,59 @@ body {
     grid-template-columns: repeat(var(--columns), var(--sizeOfCells));
     grid-template-rows: repeat(var(--rows), var(--sizeOfCells));
 
+    background-color: var(--floor);
+    background-image:
+            linear-gradient(var(--grout) 1px, transparent 1px),
+            linear-gradient(90deg, var(--grout) 1px, transparent 1px);
+    background-size: var(--sizeOfCells) var(--sizeOfCells);
 }
 
 /*PLAYER SIDE*/
 .experiment-board-left {
-    border: 1px solid blue;
+    border: 1px solid var(--lapis);
     /*border-right: none;*/
 }
 
 
 /*CPU SIDE*/
 .experiment-board-right {
-    border: 1px solid red;
+    border: 1px solid var(--terracotta);
     /*border-left:none;*/
 }
+
+/*Flashes when the player hits a wall (class is added/removed in snake.js)*/
+/*.crashed {
+    animation: crash-flash 0.25s 3;
+}
+
+@keyframes crash-flash {
+    50% { background-color: #7a2e22; }
+}*/
 
 .player-text{
     display: flex;
     width: 100%;
     justify-content: space-between;
+    font-family: Cinzel, Georgia, serif;
+    font-weight: 700;
+    letter-spacing: 0.1em;
 }
 
+.player-text p {
+    margin: 10px 4px;
+}
+
+#player {
+    color: var(--lapis);
+}
+
+#opponent {
+    color: var(--terracotta);
+}
+
+#border1Button, #border2Button {
+    margin-top: 12px;
+}
 
 #border1Button {
     display: block;
@@ -93,10 +192,15 @@ body {
     display: none;
 }
 
+/*The snake - a jade tile*/
 .player {
-    background-color:red;
+    background-color: var(--jade);
+    border-radius: 4px;
+    box-shadow: inset 0 0 0 2px var(--jade-dark);
 }
 
+/*The artefact - a gold gem. (No animation: draw() rebuilds these every tick so it would restart each frame)*/
 .target {
-    background-color:black;
+    background: radial-gradient(circle at 35% 30%, #fff3b8, var(--gold) 55%, #9a7418);
+    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
 }
