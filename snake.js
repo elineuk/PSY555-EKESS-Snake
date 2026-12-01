@@ -1,7 +1,9 @@
 "use strict";
 
-//TODO: make snake (without plagarising literally everything ever)
 //TODO: collision so the snake doesnt go into the other side of the board --DONE (see checkCollision)
+//TODO: open part of the room once a target is collected that lets them go to the next room
+//TODO: target modifiers
+//TODO: architecture to unload the previous room/load in a new room with the properties we want.
 //TODO: once the logic for room creation works, hardcode the various rooms and target locations
 //TODO: hardcode the second player movements
 //TODO: get the click time and data out from the website and into a file or into a csv?
