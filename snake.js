@@ -1,17 +1,13 @@
 "use strict";
 
-//TODO: collision so the snake doesnt go into the other side of the board --DONE (see checkCollision)
 //TODO: open part of the room once a target is collected that lets them go to the next room
-//TODO: target modifiers
 //TODO: architecture to unload the previous room/load in a new room with the properties we want.
-//TODO: once the logic for room creation works, hardcode the various rooms and target locations
 //TODO: hardcode the second player movements
 //TODO: get the click time and data out from the website and into a file or into a csv?
 
 //add event listeners
 document.addEventListener('DOMContentLoaded', onStart);
 document.addEventListener('keydown', handleMovement);
-window.addEventListener('resize', fixLayout);
 
 let experiment = document.getElementsByClassName("experiment")[0];
 
@@ -35,14 +31,15 @@ function loadGame(){
 
 
     //start movement, rest of the logic code is down below
+    if (!trialInitialized) {
+        initializeTrial();
+        trialInitialized = true;
+    }
+    trialStartedAt = Date.now();
     gameStarted = true;
     console.log("GAME STARTED")
+    draw();
     startLoop();
-
-}
-
-//incase i want to redraw the grid(s) based off screen size (?)
-function fixLayout(){
 
 }
 
@@ -76,9 +73,10 @@ function changeRoomType(mode) {
     else {
         currentColumns = column;
 
-        //if we were on the far half of the combined board, move the player and target back inside the smaller board
+        //if we were on the far half of the combined board, move the player and targets back inside the smaller board
         if (player[0].x > column) player[0].x = column;
-        if (target.x > column) target = positionTarget();
+        targets = targets.filter(target => target.x <= column &&
+            !player.some(segment => segment.x === target.x && segment.y === target.y));
 
         document.querySelector(".experiment-display").style.display = "flex";
 
@@ -109,9 +107,68 @@ const startText = document.getElementById("startText")
 //MESS AROUND WITH THIS AS WE DON'T NEED AN ARRAY
 let player = [{ x: column / 2 , y: row}];
 
-//THIS IS GOING TO CHANGE FOR OURS.
-//MAKE AN ARRAY OF TARGETS?
-let target = positionTarget();
+let trial = 1;
+const trialCap = 5;
+
+//CHANGE TO MAKE DISAPPEARING TARGETS - LOWER = FASTER
+const targetFadeDuration = 5000;
+
+
+const targetFadeStartedAt = new WeakMap();
+const defaultTargetColor = "#e0b23c";
+
+//Set target properties per trial; any remaining target slots are filled randomly.
+
+//CHANGE THESE FOR TRIALS
+
+const targetLocationsByTrial = {
+    1: [
+        {x: 15, y: 6, color: "red", disappearing: false},
+        {x: 9, y: 11, color: "gold", disappearing: true},
+        {x: 10, y: 14, color: "black", disappearing: false}
+    ],
+
+    2: [
+        {x: 15, y: 6, color: "red", disappearing: false},
+        {x: 9, y: 11, color: "gold", disappearing: true},
+        {x: 10, y: 14, color: "black", disappearing: false}
+    ],
+
+    3: [
+        {x: 15, y: 6, color: "red", disappearing: false},
+        {x: 9, y: 11, color: "gold", disappearing: true},
+        {x: 10, y: 14, color: "black", disappearing: false}
+    ],
+
+    4: [
+        {x: 15, y: 6, color: "red", disappearing: false},
+        {x: 9, y: 11, color: "gold", disappearing: true},
+        {x: 10, y: 14, color: "black", disappearing: false}
+    ],
+
+    5: [
+        {x: 15, y: 6, color: "red", disappearing: false},
+        {x: 9, y: 11, color: "gold", disappearing: true},
+        {x: 10, y: 14, color: "black", disappearing: false}
+    ],
+};
+
+//Set each trial's room type: "1" is combined and "2" is separated.
+const roomTypeByTrial = {
+    1: "2",
+    2: "1",
+    3: "2",
+    4: "2",
+    5: "2",
+};
+
+const targetCount = 3;
+const targetCountByTrial = {};
+let targets = [];
+let exitVisible = false;
+let trialInitialized = false;
+let transitionInProgress = false;
+const screenFadeDuration = 600;
 
 let direction = 'up'
 
@@ -119,6 +176,8 @@ let direction = 'up'
 let directionQueue = [];
 
 let gameInterval;
+let trialStartedAt = null;
+// let playerMovementSpeed = 250;
 let playerMovementSpeed = 250;
 let opponentMovementSpeed = playerMovementSpeed * 1.02
 
@@ -127,6 +186,12 @@ let gameStarted = false;
 //one place to (re)start the game loop, so we don't repeat this block
 function startLoop() {
     clearInterval(gameInterval);
+    const now = Date.now();
+    targets.forEach(target => {
+        if (target.disappearing && !targetFadeStartedAt.has(target)) {
+            targetFadeStartedAt.set(target, now);
+        }
+    });
     gameInterval = setInterval(() => {
         move();
         draw();
@@ -134,27 +199,17 @@ function startLoop() {
 }
 
 function draw(){
+    updateTargetDisappearance();
     board.innerHTML = '';
     createPlayer();
-    createTarget();
-    //I HAD A WAY OF MAKING MULTIPLE TARGETS BUT IT HAS ISSUES
-
+    createTarget(targets);
+    if (exitVisible) createExit();
 }
 
-// makeTargets(3);
-//
-// function makeTargets(targetAmount) {
-//     for (let i = 0; i < targetAmount; i++) {
-//         createTarget();
-//     }
-// }
-
 function createPlayer(){
-    player.forEach((segment) => {
-        const snakeElement = createElement('div', 'player');
-        setPosition(snakeElement, segment);
-        board.appendChild(snakeElement)
-    })
+    const playerElements = player.map(() => createElement('div', 'player'));
+    setPosition(playerElements, player);
+    playerElements.forEach(element => board.appendChild(element));
 }
 
 function createElement(tag, className) {
@@ -163,47 +218,158 @@ function createElement(tag, className) {
     return element;
 }
 
-function setPosition(element, position) {
-    element.style.gridColumn = position.x;
-    element.style.gridRow = position.y;
+function setPosition(elements, positions) {
+    elements.forEach((element, index) => {
+        element.style.gridColumn = positions[index].x;
+        element.style.gridRow = positions[index].y;
+    });
 }
 
 
-//AN EXAMPLE OF WHAT OURS WOULD BE LIKE INSTEAD
-
-//TODO: START A TIMER WHEN THE MOVEMENT STARTS
-
-//example target data
-// let target = {
-//     targetX: 10,
-//     targetY: 10,
-//     color: 'Red',
-//     disappear: false,
-//     timeToClick: 0.0
-// };
-
-
-// function setTarget (targetX, targetY, color, disappear, timeToClick) {
-//     const targetElement = createElement('div', 'target')
-//     setPosition(targetElement, targetX, targetY)
-// }
-
-function createTarget() {
-    const targetElement = createElement('div', 'target')
-    //THIS LETS YOU ADD MULTIPLE TARGETS BUT IT UPDATES THEIR POSITIONS EVERY FRAME
-    // const target = positionTarget()
-    setPosition(targetElement, target)
-    board.appendChild(targetElement)
+function createTarget(targetPositions) {
+    const now = Date.now();
+    const targetElements = targetPositions.map(target => {
+        const element = createElement('div', 'target');
+        element.style.background = target.color;
+        if (target.disappearing) {
+            const fadeStartedAt = targetFadeStartedAt.get(target) ?? now;
+            const elapsed = Math.max(0, now - fadeStartedAt);
+            element.style.animation = `target-fade ${targetFadeDuration}ms linear -${elapsed}ms forwards`;
+        }
+        return element;
+    });
+    setPosition(targetElements, targetPositions);
+    targetElements.forEach(element => board.appendChild(element));
 }
 
-//SINCE WE'RE HARDCODING TARGETS PER LEVEL, THIS IS REDUNDANT LIKELY AND I HAVE COMMENTED WHAT IT MAY LOOK LIKE ABOVE
-function positionTarget() {
-    const x = Math.floor(Math.random() * currentColumns) + 1;
-    const y = Math.floor(Math.random() * row) + 1;
-    return {x, y};
+function createExit() {
+    const element = createElement('div', 'exit');
+    element.setAttribute('aria-label', 'Exit to next trial');
+    setPosition([element], [getExitPosition()]);
+    board.appendChild(element);
+}
+
+function getExitPosition() {
+    return {x: Math.ceil(column / 2), y: 1};
+}
+
+function initializeTrial() {
+    targets = [];
+    exitVisible = false;
+    changeRoomType(roomTypeByTrial[trial] || '2');
+
+    player = [{x: Math.ceil(column / 2), y: row}];
+    direction = 'up';
+    directionQueue = [];
+
+    const trialTargetLocations = targetLocationsByTrial[trial] || [];
+    const trialTargetCount = targetCountByTrial[trial] ?? targetCount;
+    for (let i = 0; i < trialTargetCount; i++) {
+        const target = trialTargetLocations[i]
+            ? createTargetData(trialTargetLocations[i])
+            : positionTarget(targets);
+        if (!target) break;
+        targets.push(target);
+    }
+
+    document.getElementById('trial').textContent = `trial: ${trial}`;
+    draw();
+}
+
+function completeTrial() {
+    if (transitionInProgress) return;
+    transitionInProgress = true;
+    gameStarted = false;
+    clearInterval(gameInterval);
+
+    const screenFade = document.getElementById('screenFade');
+    screenFade.classList.add('visible');
+    setTimeout(() => {
+        if (trial >= trialCap) {
+            experiment.style.display = 'none';
+            document.getElementById('startButton').style.display = 'block';
+            trial = 1;
+            trialInitialized = false;
+            targets = [];
+            exitVisible = false;
+            trialStartedAt = null;
+            screenFade.classList.remove('visible');
+            transitionInProgress = false;
+            return;
+        }
+
+        trial++;
+        initializeTrial();
+        screenFade.classList.remove('visible');
+        setTimeout(() => {
+            trialStartedAt = Date.now();
+            transitionInProgress = false;
+            gameStarted = true;
+            startLoop();
+        }, screenFadeDuration);
+    }, screenFadeDuration);
+}
+
+function createTargetData(position) {
+    return {
+        x: position.x,
+        y: position.y,
+        color: position.color || defaultTargetColor,
+        disappearing: position.disappearing === true,
+        time: 0
+    };
+}
+
+//Choose an unoccupied cell for a new target.
+function positionTarget(existingTargets = []) {
+    const occupiedPositions = [...player, ...existingTargets];
+    const availablePositions = [];
+
+    for (let x = 1; x <= currentColumns; x++) {
+        for (let y = 1; y <= row; y++) {
+            if (!occupiedPositions.some(position => position.x === x && position.y === y)) {
+                availablePositions.push({x, y});
+            }
+        }
+    }
+
+    if (availablePositions.length === 0) return null;
+    return createTargetData({
+        ...availablePositions[Math.floor(Math.random() * availablePositions.length)],
+        color: defaultTargetColor,
+        disappearing: false
+    });
+}
+
+function updateTargetDisappearance(now = Date.now()) {
+    targets = targets.filter(target => {
+        if (!target.disappearing) return true;
+        const fadeStartedAt = targetFadeStartedAt.get(target);
+        if (fadeStartedAt === undefined) {
+            targetFadeStartedAt.set(target, now);
+            return true;
+        }
+        return now - fadeStartedAt < targetFadeDuration;
+    });
+}
+
+function updateTargetTimes(now = Date.now()) {
+    if (trialStartedAt === null) return;
+    targets.forEach(target => {
+        target.time = now - trialStartedAt;
+    });
 }
 
 function move() {
+    const now = Date.now();
+    updateTargetDisappearance(now);
+    updateTargetTimes(now);
+
+    if (exitVisible && isExitPosition(player[0])) {
+        completeTrial();
+        return;
+    }
+
     //take the next queued turn (if there is one)
     if (directionQueue.length > 0) {
         direction = directionQueue.shift();
@@ -235,15 +401,32 @@ function move() {
     }
 
     player.unshift(newHead);
-    //always remove the tail, the player stays one cell long (this was the "it still increases the size" TODO)
     player.pop();
 
-    //IF YOU TOUCH THE TARGET, GET THE INFO FOR THE TARGET OUT AND SEND IT ALL AS A CSV LATER
-    if (newHead.x === target.x && newHead.y === target.y) {
-        //MAKE NEW TARGET, WHICH WE DON'T DO AS WE GENERATE A WHOLE NEW BOARD AND STUFF I THINK
-        target = positionTarget()
-        startLoop();
+    const collectedTarget = targets.find(target => newHead.x === target.x && newHead.y === target.y);
+    if (collectedTarget) {
+        const collectedAt = Date.now();
+        collectedTarget.time = collectedAt - trialStartedAt;
+        console.log("Target collected:", {
+            trial,
+            x: collectedTarget.x,
+            y: collectedTarget.y,
+            color: collectedTarget.color,
+            disappearing: collectedTarget.disappearing,
+            timeMs: collectedTarget.time
+        });
+        targets = [];
+        exitVisible = true;
     }
+
+    if (exitVisible && isExitPosition(newHead)) {
+        completeTrial();
+    }
+}
+
+function isExitPosition(position) {
+    const exitPosition = getExitPosition();
+    return position.x === exitPosition.x && position.y === exitPosition.y;
 }
 
 //true if the position is outside the board
@@ -266,7 +449,7 @@ function resetPlayer() {
     player = [{ x: column / 2, y: row }];
     direction = 'up';
     directionQueue = [];
-    //the target is kept where it was, change this if a crash should also reset the target
+    //Targets are kept where they were, change this if a crash should also reset them
     gameStarted = true;
     startLoop();
 }

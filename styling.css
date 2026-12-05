@@ -199,8 +199,45 @@ button:focus-visible {
     box-shadow: inset 0 0 0 2px var(--jade-dark);
 }
 
-/*The artefact - a gold gem. (No animation: draw() rebuilds these every tick so it would restart each frame)*/
+/*The artefact - a gem.*/
 .target {
     background: radial-gradient(circle at 35% 30%, #fff3b8, var(--gold) 55%, #9a7418);
     clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+/*SOMEONE CHANGE WHAT THIS LOOKS LIKE CAUSE IT LOOKS VIBE CODED*/
+.exit {
+    position: relative;
+    box-sizing: border-box;
+    background: linear-gradient(135deg, #a9f5ff, #28a9c2 55%, #124b70);
+    border: 2px solid #d5faff;
+    box-shadow: 0 0 8px #61eaff, inset 0 0 0 2px #126080;
+}
+
+.exit::after {
+    content: "";
+    position: absolute;
+    inset: 3px 5px 0;
+    background: linear-gradient(#173149, #071522);
+    border: 1px solid #a9f5ff;
+    border-bottom: 0;
+}
+
+.screen-fade {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    background: #000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 600ms linear;
+}
+
+.screen-fade.visible {
+    opacity: 1;
+}
+
+@keyframes target-fade {
+    from { opacity: 1; }
+    to { opacity: 0; }
 }
