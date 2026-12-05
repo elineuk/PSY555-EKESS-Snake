@@ -1,8 +1,5 @@
 "use strict";
 
-//TODO: open part of the room once a target is collected that lets them go to the next room
-//TODO: architecture to unload the previous room/load in a new room with the properties we want.
-//TODO: hardcode the second player movements
 //TODO: get the click time and data out from the website and into a file or into a csv?
 
 //add event listeners
@@ -32,6 +29,8 @@ function loadGame(){
 
     //start movement, rest of the logic code is down below
     if (!trialInitialized) {
+        collectedPlayerTargets = [];
+        experimentTrialData = [];
         initializeTrial();
         trialInitialized = true;
     }
@@ -52,9 +51,18 @@ const size = parseFloat(getComputedStyle(root).getPropertyValue("--sizeOfCells")
 //BUG FIX: how many columns the player's board has RIGHT NOW (doubles when the boards are combined).
 //The wall check and the target spawning both use this.
 let currentColumns = column;
+let roomType = '2';
 
 
 function changeRoomType(mode) {
+    const previousOpponentOffset = getOpponentColumnOffset();
+    roomType = mode;
+    const opponentColumnShift = getOpponentColumnOffset() - previousOpponentOffset;
+    if (opponentColumnShift !== 0) {
+        opponent.forEach(position => position.x += opponentColumnShift);
+        opponentTargets.forEach(target => target.x += opponentColumnShift);
+    }
+
     if (mode === '1') {
         currentColumns = column * 2;
 
@@ -94,6 +102,8 @@ function changeRoomType(mode) {
         document.getElementById("border2Button").style.display = "none";
     }
 
+    if (gameStarted) startOpponentLoop();
+    draw();
 }
 
 // =================================================================================================================
@@ -101,11 +111,13 @@ function changeRoomType(mode) {
 // =================================================================================================================
 
 const board = document.getElementById("gameBoard");
+const opponentBoard = document.querySelector(".experiment-board-right");
 const startText = document.getElementById("startText")
 
 //create player at initial position (bottom middle)
 //MESS AROUND WITH THIS AS WE DON'T NEED AN ARRAY
 let player = [{ x: column / 2 , y: row}];
+let opponent = [{x: Math.ceil(column / 2), y: row}];
 
 let trial = 1;
 const trialCap = 5;
@@ -115,13 +127,72 @@ const targetFadeDuration = 5000;
 
 
 const targetFadeStartedAt = new WeakMap();
+const targetTrialRecords = new WeakMap();
 const defaultTargetColor = "#e0b23c";
 
 //Set target properties per trial; any remaining target slots are filled randomly.
 
 //CHANGE THESE FOR TRIALS
 
+//Set each trial's room type: "1" is combined and "2" is separated.
+
+//==================================================================================================================
+//THIS IS THE PLACE FOR HARDCODING EVERYTHING FOR THE EXPERIENCE
+
+//2 seperated, 1 combined
+const roomTypeByTrial = {
+    1: "2",
+    2: "1",
+    3: "2",
+    4: "2",
+    5: "2",
+};
+//THE DEFAULT TARGET COUNT
+const targetCount = 3;
+const targetCountByTrial = {
+    1: {player: 4, opponent: 3},
+    2: {player: 3, opponent: 3},
+    3: {player: 3, opponent: 3},
+    4: {player: 3, opponent: 3},
+    5: {player: 3, opponent: 3}
+};
+
+//EDIT THIS BASED OFF THE COUNTS ABOVE
 const targetLocationsByTrial = {
+    1: [
+        {x: 15, y: 6, color: "red", disappearing: false},
+        {x: 9, y: 11, color: "gold", disappearing: true},
+        {x: 10, y: 14, color: "black", disappearing: false},
+        {x: 7, y: 14, color: "green", disappearing: false}
+    ],
+
+    2: [
+        {x: 15, y: 6, color: "red", disappearing: false},
+        {x: 9, y: 11, color: "gold", disappearing: true},
+        {x: 10, y: 14, color: "black", disappearing: false}
+    ],
+
+    3: [
+        {x: 15, y: 6, color: "red", disappearing: false},
+        {x: 9, y: 11, color: "gold", disappearing: true},
+        {x: 10, y: 14, color: "black", disappearing: false}
+    ],
+
+    4: [
+        {x: 15, y: 6, color: "red", disappearing: false},
+        {x: 9, y: 11, color: "gold", disappearing: true},
+        {x: 10, y: 14, color: "black", disappearing: false}
+    ],
+
+    5: [
+        {x: 15, y: 6, color: "red", disappearing: false},
+        {x: 9, y: 11, color: "gold", disappearing: true},
+        {x: 10, y: 14, color: "black", disappearing: false}
+    ],
+};
+
+//Opponent target coordinates use the separated-grid layout and shift right on combined boards.
+const opponentTargetLocationsByTrial = {
     1: [
         {x: 15, y: 6, color: "red", disappearing: false},
         {x: 9, y: 11, color: "gold", disappearing: true},
@@ -153,33 +224,40 @@ const targetLocationsByTrial = {
     ],
 };
 
-//Set each trial's room type: "1" is combined and "2" is separated.
-const roomTypeByTrial = {
-    1: "2",
-    2: "1",
-    3: "2",
-    4: "2",
-    5: "2",
-};
+//CHANGE THESE NUMBERS TO CHANGE WHAT TARGET THE OPPONENT GOES FOR
+//Format - trialNum: targetNum
+//NOTE: COMBINED BOARDS COMBINE TARGETS SO THE NUMBER IS DOUBLED (3 would be PLAYER target 3, OPPONENT target 3 would be 6)
+const opponentTargetIndexByTrial = {
+    1: 1,
+    2: 3,
+    3: 2,
+    4: 1,
+    5: 2,
+}
 
-const targetCount = 3;
-const targetCountByTrial = {};
 let targets = [];
+let opponentTargets = [];
+let collectedPlayerTargets = [];
+let experimentTrialData = [];
 let exitVisible = false;
+let opponentExitVisible = false;
 let trialInitialized = false;
 let transitionInProgress = false;
 const screenFadeDuration = 600;
 
 let direction = 'up'
+let opponentDirection = 'up';
 
 //BUG FIX: key presses wait here and are used one per tick, so two quick turns (e.g. around a corner) aren't lost
 let directionQueue = [];
 
 let gameInterval;
+let opponentInterval;
 let trialStartedAt = null;
-// let playerMovementSpeed = 250;
+
+//default playerMovementSpeed = 250
 let playerMovementSpeed = 250;
-let opponentMovementSpeed = playerMovementSpeed * 1.02
+let opponentMovementSpeed = playerMovementSpeed / 1.5
 
 let gameStarted = false;
 
@@ -187,7 +265,7 @@ let gameStarted = false;
 function startLoop() {
     clearInterval(gameInterval);
     const now = Date.now();
-    targets.forEach(target => {
+    [...targets].forEach(target => {
         if (target.disappearing && !targetFadeStartedAt.has(target)) {
             targetFadeStartedAt.set(target, now);
         }
@@ -196,20 +274,43 @@ function startLoop() {
         move();
         draw();
     }, playerMovementSpeed);
+    startOpponentLoop();
+}
+
+function startOpponentLoop() {
+    clearInterval(opponentInterval);
+    if (!gameStarted) return;
+    opponentInterval = setInterval(() => {
+        moveOpponent();
+        draw();
+    }, opponentMovementSpeed);
 }
 
 function draw(){
-    updateTargetDisappearance();
+    targets = updateTargetDisappearance(targets);
+    opponentTargets = updateTargetDisappearance(opponentTargets);
     board.innerHTML = '';
+    opponentBoard.innerHTML = '';
     createPlayer();
-    createTarget(targets);
+    createTarget(targets, board);
     if (exitVisible) createExit();
+    createOpponent();
+    const opponentTargetBoard = roomType === '1' ? board : opponentBoard;
+    createTarget(opponentTargets, opponentTargetBoard, 'opponent-target');
+    if (opponentExitVisible) createOpponentExit(opponentTargetBoard);
 }
 
 function createPlayer(){
     const playerElements = player.map(() => createElement('div', 'player'));
     setPosition(playerElements, player);
     playerElements.forEach(element => board.appendChild(element));
+}
+
+function createOpponent(){
+    const opponentElements = opponent.map(() => createElement('div', 'opponent-player'));
+    setPosition(opponentElements, opponent);
+    const targetBoard = roomType === '1' ? board : opponentBoard;
+    opponentElements.forEach(element => targetBoard.appendChild(element));
 }
 
 function createElement(tag, className) {
@@ -226,10 +327,10 @@ function setPosition(elements, positions) {
 }
 
 
-function createTarget(targetPositions) {
+function createTarget(targetPositions, targetBoard = board, className = 'target') {
     const now = Date.now();
     const targetElements = targetPositions.map(target => {
-        const element = createElement('div', 'target');
+        const element = createElement('div', className);
         element.style.background = target.color;
         if (target.disappearing) {
             const fadeStartedAt = targetFadeStartedAt.get(target) ?? now;
@@ -239,7 +340,7 @@ function createTarget(targetPositions) {
         return element;
     });
     setPosition(targetElements, targetPositions);
-    targetElements.forEach(element => board.appendChild(element));
+    targetElements.forEach(element => targetBoard.appendChild(element));
 }
 
 function createExit() {
@@ -249,28 +350,89 @@ function createExit() {
     board.appendChild(element);
 }
 
+function createOpponentExit(targetBoard) {
+    const element = createElement('div', 'exit opponent-exit');
+    element.setAttribute('aria-label', 'Opponent exit to next trial');
+    setPosition([element], [getOpponentExitPosition()]);
+    targetBoard.appendChild(element);
+}
+
 function getExitPosition() {
     return {x: Math.ceil(column / 2), y: 1};
 }
 
+function getOpponentExitPosition() {
+    return {x: getOpponentColumnOffset() + Math.ceil(column / 2), y: 1};
+}
+
+function getOpponentColumnOffset() {
+    return roomType === '1' ? column : 0;
+}
+
 function initializeTrial() {
     targets = [];
+    opponentTargets = [];
     exitVisible = false;
+    opponentExitVisible = false;
     changeRoomType(roomTypeByTrial[trial] || '2');
 
     player = [{x: Math.ceil(column / 2), y: row}];
+    const opponentColumnOffset = getOpponentColumnOffset();
+    opponent = [{x: opponentColumnOffset + Math.ceil(column / 2), y: row}];
     direction = 'up';
+    opponentDirection = 'up';
     directionQueue = [];
 
     const trialTargetLocations = targetLocationsByTrial[trial] || [];
-    const trialTargetCount = targetCountByTrial[trial] ?? targetCount;
-    for (let i = 0; i < trialTargetCount; i++) {
+    const trialTargetCounts = targetCountByTrial[trial] || {};
+    const playerTargetCount = trialTargetCounts.player ?? targetCount;
+    const opponentTargetCount = trialTargetCounts.opponent ?? targetCount;
+    for (let i = 0; i < playerTargetCount; i++) {
         const target = trialTargetLocations[i]
             ? createTargetData(trialTargetLocations[i])
             : positionTarget(targets);
         if (!target) break;
         targets.push(target);
     }
+
+    const opponentTargetLocations = opponentTargetLocationsByTrial[trial] || [];
+    const opponentOccupiedPositions = roomType === '1' ? [...opponent, ...player] : opponent;
+    for (let i = 0; i < opponentTargetCount; i++) {
+        const target = opponentTargetLocations[i]
+            ? createTargetData({
+                ...opponentTargetLocations[i],
+                x: opponentTargetLocations[i].x + opponentColumnOffset
+            })
+            : positionTarget(opponentTargets, opponentOccupiedPositions, column, opponentColumnOffset);
+        if (!target) break;
+        opponentTargets.push(target);
+    }
+
+    const trialTargets = targets.map(target => ({target, targetSet: 'player'}));
+    if (roomType === '1') {
+        trialTargets.push(...opponentTargets.map(target => ({target, targetSet: 'opponent'})));
+    }
+    const playerAvailableTargets = trialTargets.map(({target, targetSet}) => {
+        const record = {...target, targetSet, picked: false};
+        targetTrialRecords.set(target, record);
+        return record;
+    });
+    const opponentTargetList = roomType === '1' ? [...opponentTargets, ...targets] : opponentTargets;
+    const configuredOpponentTargetIndex = opponentTargetIndexByTrial[trial] ?? 0;
+    const opponentChosenTarget = opponentTargetList[configuredOpponentTargetIndex] || opponentTargetList[0];
+    const opponentChosenTargetIndex = opponentTargetList.indexOf(opponentChosenTarget);
+    experimentTrialData.push({
+        trial,
+        playerAvailableTargets,
+        opponentChosenTarget: opponentChosenTarget ? {
+            targetIndex: opponentChosenTargetIndex,
+            targetSet: opponentTargets.includes(opponentChosenTarget) ? 'opponent' : 'player',
+            x: opponentChosenTarget.x,
+            y: opponentChosenTarget.y,
+            color: opponentChosenTarget.color,
+            disappearing: opponentChosenTarget.disappearing
+        } : null
+    });
 
     document.getElementById('trial').textContent = `trial: ${trial}`;
     draw();
@@ -281,17 +443,25 @@ function completeTrial() {
     transitionInProgress = true;
     gameStarted = false;
     clearInterval(gameInterval);
+    clearInterval(opponentInterval);
 
     const screenFade = document.getElementById('screenFade');
     screenFade.classList.add('visible');
     setTimeout(() => {
         if (trial >= trialCap) {
+            console.log("Experiment completed. Player-collected targets:", collectedPlayerTargets);
+            console.log("Player targets by trial:", experimentTrialData.map(({trial, playerAvailableTargets}) => ({trial, targets: playerAvailableTargets})));
+            console.log("Opponent chosen target by trial:", experimentTrialData.map(({trial, opponentChosenTarget}) => ({trial, target: opponentChosenTarget})));
             experiment.style.display = 'none';
+            startText.textContent = "Thank you for participating :)";
             document.getElementById('startButton').style.display = 'block';
+            document.querySelector('#startButton button').style.display = 'none';
             trial = 1;
             trialInitialized = false;
             targets = [];
+            opponentTargets = [];
             exitVisible = false;
+            opponentExitVisible = false;
             trialStartedAt = null;
             screenFade.classList.remove('visible');
             transitionInProgress = false;
@@ -321,11 +491,11 @@ function createTargetData(position) {
 }
 
 //Choose an unoccupied cell for a new target.
-function positionTarget(existingTargets = []) {
-    const occupiedPositions = [...player, ...existingTargets];
+function positionTarget(existingTargets = [], occupiedPlayers = player, columns = currentColumns, columnOffset = 0) {
+    const occupiedPositions = [...occupiedPlayers, ...existingTargets];
     const availablePositions = [];
 
-    for (let x = 1; x <= currentColumns; x++) {
+    for (let x = columnOffset + 1; x <= columnOffset + columns; x++) {
         for (let y = 1; y <= row; y++) {
             if (!occupiedPositions.some(position => position.x === x && position.y === y)) {
                 availablePositions.push({x, y});
@@ -341,8 +511,8 @@ function positionTarget(existingTargets = []) {
     });
 }
 
-function updateTargetDisappearance(now = Date.now()) {
-    targets = targets.filter(target => {
+function updateTargetDisappearance(targetList = targets, now = Date.now()) {
+    return targetList.filter(target => {
         if (!target.disappearing) return true;
         const fadeStartedAt = targetFadeStartedAt.get(target);
         if (fadeStartedAt === undefined) {
@@ -353,17 +523,19 @@ function updateTargetDisappearance(now = Date.now()) {
     });
 }
 
-function updateTargetTimes(now = Date.now()) {
+function updateTargetTimes(targetList = targets, now = Date.now()) {
     if (trialStartedAt === null) return;
-    targets.forEach(target => {
+    targetList.forEach(target => {
         target.time = now - trialStartedAt;
+        const targetRecord = targetTrialRecords.get(target);
+        if (targetRecord) targetRecord.time = target.time;
     });
 }
 
 function move() {
     const now = Date.now();
-    updateTargetDisappearance(now);
-    updateTargetTimes(now);
+    targets = updateTargetDisappearance(targets, now);
+    updateTargetTimes(targets, now);
 
     if (exitVisible && isExitPosition(player[0])) {
         completeTrial();
@@ -403,12 +575,21 @@ function move() {
     player.unshift(newHead);
     player.pop();
 
-    const collectedTarget = targets.find(target => newHead.x === target.x && newHead.y === target.y);
+    const collectibleTargets = roomType === '1' ? [...targets, ...opponentTargets] : targets;
+    const collectedTarget = collectibleTargets.find(target => newHead.x === target.x && newHead.y === target.y);
     if (collectedTarget) {
         const collectedAt = Date.now();
         collectedTarget.time = collectedAt - trialStartedAt;
+        const targetSet = targets.includes(collectedTarget) ? 'player' : 'opponent';
+        const targetRecord = targetTrialRecords.get(collectedTarget);
+        if (targetRecord) {
+            targetRecord.picked = true;
+            targetRecord.time = collectedTarget.time;
+        }
+        collectedPlayerTargets.push({...collectedTarget, trial, targetSet});
         console.log("Target collected:", {
             trial,
+            targetSet,
             x: collectedTarget.x,
             y: collectedTarget.y,
             color: collectedTarget.color,
@@ -416,6 +597,7 @@ function move() {
             timeMs: collectedTarget.time
         });
         targets = [];
+        if (roomType === '1') opponentTargets = [];
         exitVisible = true;
     }
 
@@ -424,14 +606,92 @@ function move() {
     }
 }
 
+function moveOpponent() {
+    const now = Date.now();
+    opponentTargets = updateTargetDisappearance(opponentTargets, now);
+    updateTargetTimes(opponentTargets, now);
+
+    if (opponent.length === 0) return;
+
+    const head = opponent[0];
+    const targetIndex = opponentTargetIndexByTrial[trial];
+    const targetList = roomType === '1' ? [...opponentTargets, ...targets] : opponentTargets;
+    const destination = opponentExitVisible ? getOpponentExitPosition() :
+        targetList[targetIndex] || targetList[0];
+    if (!destination) return;
+
+    const opponentColumnOffset = roomType === '1' ? 0 : getOpponentColumnOffset();
+    const opponentColumns = roomType === '1' ? currentColumns : column;
+    const preferredDirections = [];
+    if (destination.x < head.x) preferredDirections.push('left');
+    if (destination.x > head.x) preferredDirections.push('right');
+    if (destination.y < head.y) preferredDirections.push('up');
+    if (destination.y > head.y) preferredDirections.push('down');
+    const nextDirection = preferredDirections.find(candidate =>
+        !checkCollision(getNextPosition(head, candidate), opponentColumns, opponentColumnOffset)
+    );
+    if (!nextDirection) return;
+
+    opponentDirection = nextDirection;
+    const newHead = getNextPosition(head, opponentDirection);
+    opponent[0] = newHead;
+
+    const collectibleTargets = roomType === '1' ? [...opponentTargets, ...targets] : opponentTargets;
+    const collectedTarget = collectibleTargets.find(target => target.x === newHead.x && target.y === newHead.y);
+    if (collectedTarget) {
+        collectedTarget.time = Date.now() - trialStartedAt;
+        console.log('Opponent target collected:', {
+            trial,
+            targetSet: opponentTargets.includes(collectedTarget) ? 'opponent' : 'player',
+            x: collectedTarget.x,
+            y: collectedTarget.y,
+            color: collectedTarget.color,
+            disappearing: collectedTarget.disappearing,
+            timeMs: collectedTarget.time
+        });
+        opponentTargets = opponentTargets.filter(target => target !== collectedTarget);
+        targets = targets.filter(target => target !== collectedTarget);
+        opponentExitVisible = true;
+    }
+
+    if (opponentExitVisible && isOpponentExitPosition(newHead)) {
+        opponent = [];
+        opponentExitVisible = false;
+    }
+}
+
+function getNextPosition(position, moveDirection) {
+    const nextPosition = {x: position.x, y: position.y};
+    switch (moveDirection) {
+        case 'up':
+            nextPosition.y--;
+            break;
+        case 'down':
+            nextPosition.y++;
+            break;
+        case 'left':
+            nextPosition.x--;
+            break;
+        case 'right':
+            nextPosition.x++;
+            break;
+    }
+    return nextPosition;
+}
+
 function isExitPosition(position) {
     const exitPosition = getExitPosition();
     return position.x === exitPosition.x && position.y === exitPosition.y;
 }
 
+function isOpponentExitPosition(position) {
+    const exitPosition = getOpponentExitPosition();
+    return position.x === exitPosition.x && position.y === exitPosition.y;
+}
+
 //true if the position is outside the board
-function checkCollision(position) {
-    return position.x < 1 || position.x > currentColumns ||
+function checkCollision(position, columns = currentColumns, columnOffset = 0) {
+    return position.x < columnOffset + 1 || position.x > columnOffset + columns ||
         position.y < 1 || position.y > row;
 }
 
@@ -439,6 +699,7 @@ function checkCollision(position) {
 function gameOver() {
     console.log("HIT WALL");
     clearInterval(gameInterval);
+    clearInterval(opponentInterval);
     gameStarted = false;
     board.classList.add("crashed");
     setTimeout(resetPlayer, 1000);

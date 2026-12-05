@@ -8,10 +8,10 @@
 </head>
 <body>
 
-<!--TODO: tutorial form-->
-
 <div id = "startButton">
-    <h1 id = "startText">Snake :)</h1>
+    <div id = "startButtonText">
+        <h1 id = "startText">Snake :)</h1>
+    </div>
     <button onclick = "loadGame()">Start</button>
 </div>
 
@@ -30,7 +30,7 @@
 
             </div>
             <div class = "experiment-border">
-                <div class = "experiment-board-right">
+                <div class = "experiment-board-right" id="opponentBoard" aria-label="Opponent grid">
 
                 </div>
             </div>
@@ -40,6 +40,7 @@
             <p id = "player">YOU</p>
             <p id = "opponent">OPPONENT</p>
         </div>
+<!--        these are for changing room type mid game, but its hidden in css and breaks if i remove it so lmfao-->
         <div id = "border1Button">
             <button onclick = "changeRoomType('1')">Change to Combined</button>
         </div>

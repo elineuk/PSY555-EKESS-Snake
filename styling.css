@@ -192,6 +192,10 @@ button:focus-visible {
     display: none;
 }
 
+#border1Button, #border2Button {
+    display: none !important;
+}
+
 /*The snake - a jade tile*/
 .player {
     background-color: var(--jade);
@@ -199,9 +203,20 @@ button:focus-visible {
     box-shadow: inset 0 0 0 2px var(--jade-dark);
 }
 
+.opponent-player {
+    background-color: var(--terracotta);
+    border-radius: 4px;
+    box-shadow: inset 0 0 0 2px #8f3e2d;
+}
+
 /*The artefact - a gem.*/
 .target {
     background: radial-gradient(circle at 35% 30%, #fff3b8, var(--gold) 55%, #9a7418);
+    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+.opponent-target {
+    background: radial-gradient(circle at 35% 30%, #ffd8cb, #ff8b67 55%, #a63822);
     clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
 }
 
@@ -221,6 +236,17 @@ button:focus-visible {
     background: linear-gradient(#173149, #071522);
     border: 1px solid #a9f5ff;
     border-bottom: 0;
+}
+
+.opponent-exit {
+    background: linear-gradient(135deg, #ffe0b8, #e97850 55%, #762f39);
+    border-color: #ffe0b8;
+    box-shadow: 0 0 8px #ff8b67, inset 0 0 0 2px #8f3e2d;
+}
+
+.opponent-exit::after {
+    background: linear-gradient(#562d34, #241720);
+    border-color: #ffc2a8;
 }
 
 .screen-fade {
