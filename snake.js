@@ -1,7 +1,5 @@
 "use strict";
 
-//TODO: get the click time and data out from the website and into a file or into a csv?
-
 //add event listeners
 document.addEventListener('DOMContentLoaded', onStart);
 document.addEventListener('keydown', handleMovement);
@@ -237,6 +235,7 @@ const opponentTargetIndexByTrial = {
 
 let targets = [];
 let opponentTargets = [];
+let opponentAssignedTarget = null;
 let collectedPlayerTargets = [];
 let experimentTrialData = [];
 let exitVisible = false;
@@ -421,6 +420,7 @@ function initializeTrial() {
     const configuredOpponentTargetIndex = opponentTargetIndexByTrial[trial] ?? 0;
     const opponentChosenTarget = opponentTargetList[configuredOpponentTargetIndex] || opponentTargetList[0];
     const opponentChosenTargetIndex = opponentTargetList.indexOf(opponentChosenTarget);
+    opponentAssignedTarget = opponentChosenTarget || null;
     experimentTrialData.push({
         trial,
         playerAvailableTargets,
@@ -449,6 +449,8 @@ function completeTrial() {
     screenFade.classList.add('visible');
     setTimeout(() => {
         if (trial >= trialCap) {
+
+            //TODO: get these out into a csv if i cant get it off the website properly
             console.log("Experiment completed. Player-collected targets:", collectedPlayerTargets);
             console.log("Player targets by trial:", experimentTrialData.map(({trial, playerAvailableTargets}) => ({trial, targets: playerAvailableTargets})));
             console.log("Opponent chosen target by trial:", experimentTrialData.map(({trial, opponentChosenTarget}) => ({trial, target: opponentChosenTarget})));
@@ -617,7 +619,7 @@ function moveOpponent() {
     const targetIndex = opponentTargetIndexByTrial[trial];
     const targetList = roomType === '1' ? [...opponentTargets, ...targets] : opponentTargets;
     const destination = opponentExitVisible ? getOpponentExitPosition() :
-        targetList[targetIndex] || targetList[0];
+        roomType === '2' ? opponentAssignedTarget : targetList[targetIndex] || targetList[0];
     if (!destination) return;
 
     const opponentColumnOffset = roomType === '1' ? 0 : getOpponentColumnOffset();
@@ -637,7 +639,13 @@ function moveOpponent() {
     opponent[0] = newHead;
 
     const collectibleTargets = roomType === '1' ? [...opponentTargets, ...targets] : opponentTargets;
-    const collectedTarget = collectibleTargets.find(target => target.x === newHead.x && target.y === newHead.y);
+    let collectedTarget = null;
+    if (roomType === '1') {
+        collectedTarget = collectibleTargets.find(target => target.x === newHead.x && target.y === newHead.y);
+    } else if (opponentTargets.includes(opponentAssignedTarget) &&
+        opponentAssignedTarget.x === newHead.x && opponentAssignedTarget.y === newHead.y) {
+        collectedTarget = opponentAssignedTarget;
+    }
     if (collectedTarget) {
         collectedTarget.time = Date.now() - trialStartedAt;
         console.log('Opponent target collected:', {
@@ -649,8 +657,12 @@ function moveOpponent() {
             disappearing: collectedTarget.disappearing,
             timeMs: collectedTarget.time
         });
-        opponentTargets = opponentTargets.filter(target => target !== collectedTarget);
-        targets = targets.filter(target => target !== collectedTarget);
+        if (roomType === '2') {
+            opponentTargets = [];
+        } else {
+            opponentTargets = opponentTargets.filter(target => target !== collectedTarget);
+            targets = targets.filter(target => target !== collectedTarget);
+        }
         opponentExitVisible = true;
     }
 
