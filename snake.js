@@ -6,6 +6,9 @@ document.addEventListener('keydown', handleMovement);
 
 let experiment = document.getElementsByClassName("experiment")[0];
 
+//TODO: BUG WITH HITTING WALL, PLAYER GETS PUT IN THE BOTTOM LEFT AND CANT MOVE RIGHT
+//TODO: ADD IN DATA FOR HOW MANY TARGETS THE OPPONENT ALSO HAD IF THEY ARE NOT EQUAL??
+
 function onStart(){
     console.log("testing");
 
@@ -118,7 +121,8 @@ let player = [{ x: column / 2 , y: row}];
 let opponent = [{x: Math.ceil(column / 2), y: row}];
 
 let trial = 1;
-const trialCap = 5;
+//MAX IS 15 BECAUSE IT BE TOO LONG
+const trialCap = 7;
 
 //CHANGE TO MAKE DISAPPEARING TARGETS - LOWER = FASTER
 const targetFadeDuration = 5000;
@@ -140,85 +144,142 @@ const defaultTargetColor = "#e0b23c";
 //2 seperated, 1 combined
 const roomTypeByTrial = {
     1: "2",
-    2: "1",
+    2: "2",
     3: "2",
     4: "2",
     5: "2",
+    6: "2",
+    7: "2",
+    8: "2",
 };
 //THE DEFAULT TARGET COUNT
-const targetCount = 3;
+const targetCount = 2;
 const targetCountByTrial = {
-    1: {player: 4, opponent: 3},
-    2: {player: 3, opponent: 3},
-    3: {player: 3, opponent: 3},
-    4: {player: 3, opponent: 3},
-    5: {player: 3, opponent: 3}
+    1: {player: 2, opponent: 2},
+    2: {player: 2, opponent: 2},
+    3: {player: 2, opponent: 2},
+    4: {player: 2, opponent: 2},
+    5: {player: 7, opponent: 7},
+    6: {player: 7, opponent: 7},
+    7: {player: 7, opponent: 7},
+    8: {player: 2, opponent: 2}
 };
 
 //EDIT THIS BASED OFF THE COUNTS ABOVE
+//Y IS FROM THE BEGINNING SO 0 IS TOP 20 IS BOTTOM
+
 const targetLocationsByTrial = {
     1: [
-        {x: 15, y: 6, color: "red", disappearing: false},
-        {x: 9, y: 11, color: "gold", disappearing: true},
-        {x: 10, y: 14, color: "black", disappearing: false},
-        {x: 7, y: 14, color: "green", disappearing: false}
+        {x: 7, y: 9, color: "black", disappearing: false},
+        {x: 15, y: 9, color: "black", disappearing: false},
     ],
 
     2: [
-        {x: 15, y: 6, color: "red", disappearing: false},
-        {x: 9, y: 11, color: "gold", disappearing: true},
-        {x: 10, y: 14, color: "black", disappearing: false}
+        {x: 6, y: 13, color: "black", disappearing: false},
+        {x: 18, y: 2, color: "gold", disappearing: false},
     ],
 
     3: [
-        {x: 15, y: 6, color: "red", disappearing: false},
-        {x: 9, y: 11, color: "gold", disappearing: true},
-        {x: 10, y: 14, color: "black", disappearing: false}
+        {x: 7, y: 5, color: "gold", disappearing: false},
+        {x: 15, y: 5, color: "gold", disappearing: true},
     ],
 
     4: [
-        {x: 15, y: 6, color: "red", disappearing: false},
-        {x: 9, y: 11, color: "gold", disappearing: true},
-        {x: 10, y: 14, color: "black", disappearing: false}
+        {x: 7, y: 17, color: "gold", disappearing: false},
+        {x: 15, y: 17, color: "gold", disappearing: true},
     ],
 
     5: [
-        {x: 15, y: 6, color: "red", disappearing: false},
-        {x: 9, y: 11, color: "gold", disappearing: true},
-        {x: 10, y: 14, color: "black", disappearing: false}
+        {x: 2, y: 6, color: "green", disappearing: false},
+        {x: 6, y: 10, color: "blue", disappearing: false},
+        {x: 16, y: 10, color: "blue", disappearing: false},
+        {x: 2, y: 10, color: "red", disappearing: false},
+        {x: 6, y: 6, color: "red", disappearing: false},
+        {x: 16, y: 6, color: "red", disappearing: false},
+        {x: 20, y:10 , color: "red", disappearing: false},
+    ],
+
+    6: [
+        {x: 2, y: 6, color: "blue", disappearing: false},
+        {x: 6, y: 10, color: "red", disappearing: false},
+        {x: 16, y: 10, color: "red", disappearing: false},
+        {x: 2, y: 10, color: "green", disappearing: false},
+        {x: 6, y: 6, color: "green", disappearing: false},
+        {x: 16, y: 6, color: "green", disappearing: false},
+        {x: 20, y:10 , color: "green", disappearing: false},
+    ],
+
+    7: [
+        {x: 2, y: 6, color: "red", disappearing: false},
+        {x: 6, y: 10, color: "green", disappearing: false},
+        {x: 16, y: 10, color: "green", disappearing: false},
+        {x: 2, y: 10, color: "blue", disappearing: false},
+        {x: 6, y: 6, color: "blue", disappearing: false},
+        {x: 16, y: 6, color: "blue", disappearing: false},
+        {x: 20, y:10 , color: "blue", disappearing: false},
+    ],
+
+    8: [
+        {x: 7, y: 6, color: "red", disappearing: true},
+        {x: 15, y: 6, color: "blue", disappearing: true},
     ],
 };
 
 //Opponent target coordinates use the separated-grid layout and shift right on combined boards.
 const opponentTargetLocationsByTrial = {
     1: [
-        {x: 15, y: 6, color: "red", disappearing: false},
-        {x: 9, y: 11, color: "gold", disappearing: true},
-        {x: 10, y: 14, color: "black", disappearing: false}
+        {x: 7, y: 9, color: "black", disappearing: false},
+        {x: 15, y: 9, color: "black", disappearing: false},
     ],
 
     2: [
-        {x: 15, y: 6, color: "red", disappearing: false},
-        {x: 9, y: 11, color: "gold", disappearing: true},
-        {x: 10, y: 14, color: "black", disappearing: false}
+        {x: 7, y: 14, color: "black", disappearing: false},
+        {x: 15, y: 14, color: "gold", disappearing: false},
     ],
 
     3: [
-        {x: 15, y: 6, color: "red", disappearing: false},
-        {x: 9, y: 11, color: "gold", disappearing: true},
-        {x: 10, y: 14, color: "black", disappearing: false}
+        {x: 7, y: 9, color: "gold", disappearing: false},
+        {x: 15, y: 9, color: "gold", disappearing: true},
     ],
 
     4: [
-        {x: 15, y: 6, color: "red", disappearing: false},
-        {x: 9, y: 11, color: "gold", disappearing: true},
-        {x: 10, y: 14, color: "black", disappearing: false}
+        {x: 7, y: 9, color: "gold", disappearing: false},
+        {x: 15, y: 9, color: "gold", disappearing: true},
     ],
 
     5: [
-        {x: 15, y: 6, color: "red", disappearing: false},
-        {x: 9, y: 11, color: "gold", disappearing: true},
-        {x: 10, y: 14, color: "black", disappearing: false}
+        {x: 8, y: 6, color: "green", disappearing: false},
+        {x: 11, y: 6, color: "blue", disappearing: false},
+        {x: 14, y: 6, color: "blue", disappearing: false},
+        {x: 2, y: 6, color: "red", disappearing: false},
+        {x: 5, y: 6, color: "red", disappearing: false},
+        {x: 17, y: 6, color: "red", disappearing: false},
+        {x: 20, y:6 , color: "red", disappearing: false},
+    ],
+
+    6: [
+        {x: 11, y: 6, color: "blue", disappearing: false},
+        {x: 8, y: 6, color: "red", disappearing: false},
+        {x: 14, y: 6, color: "red", disappearing: false},
+        {x: 2, y: 6, color: "green", disappearing: false},
+        {x: 5, y: 6, color: "green", disappearing: false},
+        {x: 17, y: 6, color: "green", disappearing: false},
+        {x: 20, y:6 , color: "green", disappearing: false},
+    ],
+
+    7: [
+        {x: 11, y: 6, color: "red", disappearing: false},
+        {x: 8, y: 6, color: "green", disappearing: false},
+        {x: 14, y: 6, color: "green", disappearing: false},
+        {x: 2, y: 6, color: "blue", disappearing: false},
+        {x: 5, y: 6, color: "blue", disappearing: false},
+        {x: 17, y: 6, color: "blue", disappearing: false},
+        {x: 20, y:6 , color: "blue", disappearing: false},
+    ],
+
+    8: [
+        {x: 7, y: 6, color: "red", disappearing: true},
+        {x: 15, y: 6, color: "blue", disappearing: true},
     ],
 };
 
@@ -226,11 +287,14 @@ const opponentTargetLocationsByTrial = {
 //Format - trialNum: targetNum
 //NOTE: COMBINED BOARDS COMBINE TARGETS SO THE NUMBER IS DOUBLED (3 would be PLAYER target 3, OPPONENT target 3 would be 6)
 const opponentTargetIndexByTrial = {
-    1: 1,
-    2: 3,
-    3: 2,
+    1: 0,
+    2: 1,
+    3: 1,
     4: 1,
-    5: 2,
+    5: 0,
+    6: 2,
+    7: 1,
+    8: 1,
 }
 
 let targets = [];
@@ -255,25 +319,51 @@ let opponentInterval;
 let trialStartedAt = null;
 
 //default playerMovementSpeed = 250
-let playerMovementSpeed = 250;
+// let playerMovementSpeed = 300;
+let playerMovementSpeed = 300;
 let opponentMovementSpeed = playerMovementSpeed / 1.5
 
 let gameStarted = false;
 
+//CHANGE THIS TO CHANGE HOW LONG THE PLAYER WAITS BEFORE THEY CAN MOVE (ms)
+// const playerStartDelay = 1500;
+const playerStartDelay = 1000;
+
+let playerStartTimeout;
+//false during the start delay, so key presses are ignored until the player can actually move
+let playerCanMove = false;
+
 //one place to (re)start the game loop, so we don't repeat this block
 function startLoop() {
     clearInterval(gameInterval);
+    clearTimeout(playerStartTimeout);
+    playerCanMove = false;
     const now = Date.now();
     [...targets].forEach(target => {
         if (target.disappearing && !targetFadeStartedAt.has(target)) {
             targetFadeStartedAt.set(target, now);
         }
     });
-    gameInterval = setInterval(() => {
-        move();
-        draw();
-    }, playerMovementSpeed);
+
+    //player only starts moving after the delay; the opponent starts straight away
+    playerStartTimeout = setTimeout(() => {
+        if (!gameStarted) return;
+        playerCanMove = true;
+        directionQueue = [];
+        gameInterval = setInterval(() => {
+            move();
+            draw();
+        }, playerMovementSpeed);
+    }, playerStartDelay);
+
     startOpponentLoop();
+}
+
+//stops the player loop AND any pending delayed start
+function stopPlayerLoop() {
+    clearTimeout(playerStartTimeout);
+    clearInterval(gameInterval);
+    playerCanMove = false;
 }
 
 function startOpponentLoop() {
@@ -442,7 +532,7 @@ function completeTrial() {
     if (transitionInProgress) return;
     transitionInProgress = true;
     gameStarted = false;
-    clearInterval(gameInterval);
+    stopPlayerLoop();
     clearInterval(opponentInterval);
 
     const screenFade = document.getElementById('screenFade');
@@ -710,7 +800,7 @@ function checkCollision(position, columns = currentColumns, columnOffset = 0) {
 //player hit a wall: stop, flash the board, then put the player back at the start
 function gameOver() {
     console.log("HIT WALL");
-    clearInterval(gameInterval);
+    stopPlayerLoop();
     clearInterval(opponentInterval);
     gameStarted = false;
     board.classList.add("crashed");
@@ -729,7 +819,7 @@ function resetPlayer() {
 
 
 function handleMovement(event) {
-    if (!gameStarted) {
+    if (!gameStarted || !playerCanMove) {
         return;
     }
 

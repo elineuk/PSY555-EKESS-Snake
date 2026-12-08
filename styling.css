@@ -3,8 +3,8 @@
 
 /*IF YOU WANT TO EXPERIMENT WITH THE SIZE OF THE CELLS HERE, CHANGE THESE VALUES ONLY.*/
 :root {
-    --columns: 20;
-    --rows: 20;
+    --columns: 21;
+    --rows: 21;
     --sizeOfCells: 20px;
 }
 
@@ -19,6 +19,7 @@
     --jade: #3fae82;          /*the snake*/
     --jade-dark: #1f6b4d;
     --lapis: #4f86d9;         /*YOU side (was blue)*/
+    --lapis-dark: #1959bb;
     --terracotta: #d9674a;    /*OPPONENT side (was red)*/
 }
 
@@ -198,9 +199,9 @@ button:focus-visible {
 
 /*The snake - a jade tile*/
 .player {
-    background-color: var(--jade);
+    background-color: var(--lapis);
     border-radius: 4px;
-    box-shadow: inset 0 0 0 2px var(--jade-dark);
+    box-shadow: inset 0 0 0 2px var(--lapis-dark);
 }
 
 .opponent-player {
