@@ -6,11 +6,7 @@ document.addEventListener('keydown', handleMovement);
 
 let experiment = document.getElementsByClassName("experiment")[0];
 
-//TODO: BUG WITH HITTING WALL, PLAYER GETS PUT IN THE BOTTOM LEFT AND CANT MOVE RIGHT
-//TODO: ADD IN DATA FOR HOW MANY TARGETS THE OPPONENT ALSO HAD IF THEY ARE NOT EQUAL??
-
 function onStart(){
-    console.log("testing");
 
     //COMMENT OUT WHEN YOU STOP TESTING
     // loadGame();
@@ -122,7 +118,7 @@ let opponent = [{x: Math.ceil(column / 2), y: row}];
 
 let trial = 1;
 //MAX IS 15 BECAUSE IT BE TOO LONG
-const trialCap = 7;
+const trialCap = 10;
 
 //CHANGE TO MAKE DISAPPEARING TARGETS - LOWER = FASTER
 const targetFadeDuration = 5000;
@@ -130,6 +126,7 @@ const targetFadeDuration = 5000;
 
 const targetFadeStartedAt = new WeakMap();
 const targetTrialRecords = new WeakMap();
+const opponentTargetTrialRecords = new WeakMap();
 const defaultTargetColor = "#e0b23c";
 
 //Set target properties per trial; any remaining target slots are filled randomly.
@@ -151,6 +148,8 @@ const roomTypeByTrial = {
     6: "2",
     7: "2",
     8: "2",
+    9: "2",
+    10: "2",
 };
 //THE DEFAULT TARGET COUNT
 const targetCount = 2;
@@ -162,7 +161,9 @@ const targetCountByTrial = {
     5: {player: 7, opponent: 7},
     6: {player: 7, opponent: 7},
     7: {player: 7, opponent: 7},
-    8: {player: 2, opponent: 2}
+    8: {player: 3, opponent: 2},
+    9: {player: 2, opponent: 2},
+    10: {player: 5, opponent: 5}
 };
 
 //EDIT THIS BASED OFF THE COUNTS ABOVE
@@ -220,8 +221,22 @@ const targetLocationsByTrial = {
     ],
 
     8: [
-        {x: 7, y: 6, color: "red", disappearing: true},
-        {x: 15, y: 6, color: "blue", disappearing: true},
+        {x: 7, y: 12, color: "red", disappearing: true},
+        {x: 15, y: 12, color: "blue", disappearing: true},
+        {x: 2, y: 2, color: "black", disappearing: false},
+    ],
+
+    9: [
+        {x: 6, y: 13, color: "black", disappearing: true},
+        {x: 18, y: 2, color: "gold", disappearing: false},
+    ],
+
+    10: [
+        {x: 3, y: 12, color: "red", disappearing: true},
+        {x: 7, y: 12, color: "red", disappearing: true},
+        {x: 12, y: 6, color: "gold", disappearing: false},
+        {x: 14, y: 12, color: "red", disappearing: true},
+        {x: 18, y: 12, color: "red", disappearing: true},
     ],
 };
 
@@ -278,8 +293,21 @@ const opponentTargetLocationsByTrial = {
     ],
 
     8: [
-        {x: 7, y: 6, color: "red", disappearing: true},
-        {x: 15, y: 6, color: "blue", disappearing: true},
+        {x: 7, y: 12, color: "red", disappearing: true},
+        {x: 15, y: 12, color: "blue", disappearing: true},
+    ],
+
+    9: [
+        {x: 6, y: 2, color: "gold", disappearing: false},
+        {x: 18, y: 13, color: "red", disappearing: true},
+    ],
+
+    10: [
+        {x: 3, y: 12, color: "red", disappearing: true},
+        {x: 7, y: 12, color: "red", disappearing: true},
+        {x: 12, y: 6, color: "gold", disappearing: false},
+        {x: 14, y: 12, color: "red", disappearing: true},
+        {x: 18, y: 12, color: "red", disappearing: true},
     ],
 };
 
@@ -295,6 +323,8 @@ const opponentTargetIndexByTrial = {
     6: 2,
     7: 1,
     8: 1,
+    9: 1,
+    10: 2,
 }
 
 let targets = [];
@@ -320,7 +350,7 @@ let trialStartedAt = null;
 
 //default playerMovementSpeed = 250
 // let playerMovementSpeed = 300;
-let playerMovementSpeed = 300;
+let playerMovementSpeed = 150;
 let opponentMovementSpeed = playerMovementSpeed / 1.5
 
 let gameStarted = false;
@@ -506,6 +536,11 @@ function initializeTrial() {
         targetTrialRecords.set(target, record);
         return record;
     });
+    const opponentTargetRecords = opponentTargets.map(target => {
+        const record = {...target, picked: false, pickedBy: null};
+        opponentTargetTrialRecords.set(target, record);
+        return record;
+    });
     const opponentTargetList = roomType === '1' ? [...opponentTargets, ...targets] : opponentTargets;
     const configuredOpponentTargetIndex = opponentTargetIndexByTrial[trial] ?? 0;
     const opponentChosenTarget = opponentTargetList[configuredOpponentTargetIndex] || opponentTargetList[0];
@@ -514,6 +549,7 @@ function initializeTrial() {
     experimentTrialData.push({
         trial,
         playerAvailableTargets,
+        opponentTargetRecords,
         opponentChosenTarget: opponentChosenTarget ? {
             targetIndex: opponentChosenTargetIndex,
             targetSet: opponentTargets.includes(opponentChosenTarget) ? 'opponent' : 'player',
@@ -543,6 +579,7 @@ function completeTrial() {
             //TODO: get these out into a csv if i cant get it off the website properly
             console.log("Experiment completed. Player-collected targets:", collectedPlayerTargets);
             console.log("Player targets by trial:", experimentTrialData.map(({trial, playerAvailableTargets}) => ({trial, targets: playerAvailableTargets})));
+            console.log("Opponent targets by trial:", experimentTrialData.map(({trial, opponentTargetRecords}) => ({trial, targets: opponentTargetRecords})));
             console.log("Opponent chosen target by trial:", experimentTrialData.map(({trial, opponentChosenTarget}) => ({trial, target: opponentChosenTarget})));
             experiment.style.display = 'none';
             startText.textContent = "Thank you for participating :)";
@@ -621,6 +658,8 @@ function updateTargetTimes(targetList = targets, now = Date.now()) {
         target.time = now - trialStartedAt;
         const targetRecord = targetTrialRecords.get(target);
         if (targetRecord) targetRecord.time = target.time;
+        const opponentTargetRecord = opponentTargetTrialRecords.get(target);
+        if (opponentTargetRecord) opponentTargetRecord.time = target.time;
     });
 }
 
@@ -677,6 +716,12 @@ function move() {
         if (targetRecord) {
             targetRecord.picked = true;
             targetRecord.time = collectedTarget.time;
+        }
+        const opponentTargetRecord = opponentTargetTrialRecords.get(collectedTarget);
+        if (opponentTargetRecord) {
+            opponentTargetRecord.picked = true;
+            opponentTargetRecord.pickedBy = 'player';
+            opponentTargetRecord.time = collectedTarget.time;
         }
         collectedPlayerTargets.push({...collectedTarget, trial, targetSet});
         console.log("Target collected:", {
@@ -738,6 +783,12 @@ function moveOpponent() {
     }
     if (collectedTarget) {
         collectedTarget.time = Date.now() - trialStartedAt;
+        const opponentTargetRecord = opponentTargetTrialRecords.get(collectedTarget);
+        if (opponentTargetRecord) {
+            opponentTargetRecord.picked = true;
+            opponentTargetRecord.pickedBy = 'opponent';
+            opponentTargetRecord.time = collectedTarget.time;
+        }
         console.log('Opponent target collected:', {
             trial,
             targetSet: opponentTargets.includes(collectedTarget) ? 'opponent' : 'player',
@@ -809,7 +860,7 @@ function gameOver() {
 
 function resetPlayer() {
     board.classList.remove("crashed");
-    player = [{ x: column / 2, y: row }];
+    player = [{x: Math.ceil(column / 2), y: row}];
     direction = 'up';
     directionQueue = [];
     //Targets are kept where they were, change this if a crash should also reset them
