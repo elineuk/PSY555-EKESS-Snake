@@ -226,27 +226,27 @@ button:focus-visible {
     position: relative;
     box-sizing: border-box;
     background: linear-gradient(135deg, #a9f5ff, #28a9c2 55%, #124b70);
-    border: 2px solid #d5faff;
-    box-shadow: 0 0 8px #61eaff, inset 0 0 0 2px #126080;
+    /*border: 2px solid #d5faff;*/
+    /*box-shadow: 0 0 8px #61eaff, inset 0 0 0 2px #126080;*/
 }
 
 .exit::after {
     content: "";
     position: absolute;
     inset: 3px 5px 0;
-    background: linear-gradient(#173149, #071522);
+    background: white;
     border: 1px solid #a9f5ff;
     border-bottom: 0;
 }
 
 .opponent-exit {
     background: linear-gradient(135deg, #ffe0b8, #e97850 55%, #762f39);
-    border-color: #ffe0b8;
-    box-shadow: 0 0 8px #ff8b67, inset 0 0 0 2px #8f3e2d;
+    /*border-color: #ffe0b8;*/
+    /*box-shadow: 0 0 8px #ff8b67, inset 0 0 0 2px #8f3e2d;*/
 }
 
 .opponent-exit::after {
-    background: linear-gradient(#562d34, #241720);
+    background: white;
     border-color: #ffc2a8;
 }
 
