@@ -53,6 +53,10 @@ h1 {
     margin-bottom: 1.5rem;
 }
 
+#controlText {
+    font-size: 3rem;
+    margin-bottom: 1.5rem;
+}
 /*Buttons look like carved stone slabs*/
 button {
     font-family: Cinzel, Georgia, serif;

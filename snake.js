@@ -121,7 +121,7 @@ let trial = 1;
 const trialCap = 10;
 
 //CHANGE TO MAKE DISAPPEARING TARGETS - LOWER = FASTER
-const targetFadeDuration = 5000;
+const targetFadeDuration = 6000;
 
 
 const targetFadeStartedAt = new WeakMap();
@@ -192,51 +192,51 @@ const targetLocationsByTrial = {
 
     5: [
         {x: 2, y: 6, color: "green", disappearing: false},
-        {x: 6, y: 10, color: "blue", disappearing: false},
-        {x: 16, y: 10, color: "blue", disappearing: false},
-        {x: 2, y: 10, color: "red", disappearing: false},
+        {x: 2, y: 10, color: "blue", disappearing: false},
+        {x: 20, y: 10, color: "blue", disappearing: false},
+        {x: 6, y: 10, color: "red", disappearing: false},
         {x: 6, y: 6, color: "red", disappearing: false},
         {x: 16, y: 6, color: "red", disappearing: false},
-        {x: 20, y:10 , color: "red", disappearing: false},
+        {x: 16, y: 10 , color: "red", disappearing: false},
     ],
 
     6: [
         {x: 2, y: 6, color: "blue", disappearing: false},
-        {x: 6, y: 10, color: "red", disappearing: false},
-        {x: 16, y: 10, color: "red", disappearing: false},
-        {x: 2, y: 10, color: "green", disappearing: false},
+        {x: 2, y: 10, color: "red", disappearing: false},
+        {x: 20, y: 10, color: "red", disappearing: false},
+        {x: 6, y: 10, color: "green", disappearing: false},
         {x: 6, y: 6, color: "green", disappearing: false},
         {x: 16, y: 6, color: "green", disappearing: false},
-        {x: 20, y:10 , color: "green", disappearing: false},
+        {x: 16, y: 10 , color: "green", disappearing: false},
     ],
 
     7: [
         {x: 2, y: 6, color: "red", disappearing: false},
-        {x: 6, y: 10, color: "green", disappearing: false},
-        {x: 16, y: 10, color: "green", disappearing: false},
-        {x: 2, y: 10, color: "blue", disappearing: false},
+        {x: 2, y: 10, color: "green", disappearing: false},
+        {x: 20, y: 10, color: "green", disappearing: false},
+        {x: 6, y: 10, color: "blue", disappearing: false},
         {x: 6, y: 6, color: "blue", disappearing: false},
         {x: 16, y: 6, color: "blue", disappearing: false},
-        {x: 20, y:10 , color: "blue", disappearing: false},
+        {x: 16, y: 10 , color: "blue", disappearing: false},
     ],
 
     8: [
-        {x: 7, y: 12, color: "red", disappearing: true},
-        {x: 15, y: 12, color: "blue", disappearing: true},
+        {x: 7, y: 17, color: "red", disappearing: true},
+        {x: 15, y: 17, color: "blue", disappearing: true},
         {x: 2, y: 2, color: "black", disappearing: false},
     ],
 
     9: [
-        {x: 6, y: 13, color: "black", disappearing: true},
+        {x: 6, y: 17, color: "black", disappearing: true},
         {x: 18, y: 2, color: "gold", disappearing: false},
     ],
 
     10: [
-        {x: 3, y: 12, color: "red", disappearing: true},
-        {x: 7, y: 12, color: "red", disappearing: true},
+        {x: 5, y: 19, color: "red", disappearing: true},
+        {x: 7, y: 17, color: "red", disappearing: true},
         {x: 12, y: 6, color: "gold", disappearing: false},
-        {x: 14, y: 12, color: "red", disappearing: true},
-        {x: 18, y: 12, color: "red", disappearing: true},
+        {x: 14, y: 17, color: "red", disappearing: true},
+        {x: 16, y: 19, color: "red", disappearing: true},
     ],
 };
 
@@ -349,8 +349,7 @@ let opponentInterval;
 let trialStartedAt = null;
 
 //default playerMovementSpeed = 250
-// let playerMovementSpeed = 300;
-let playerMovementSpeed = 150;
+let playerMovementSpeed = 300;
 let opponentMovementSpeed = playerMovementSpeed / 1.5
 
 let gameStarted = false;
