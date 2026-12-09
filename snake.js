@@ -597,6 +597,18 @@ function completeTrial() {
             document.querySelectorAll('#startButtonText h2, #startButtonText p').forEach(element => {
                 element.style.display = 'none';
             });
+
+            const participantText = document.getElementById("belowStartText")
+            participantText.textContent = "Please open the debrief form after completing the experiment."
+            participantText.style.display = 'block';
+            participantText.parentElement.style.display = 'block';
+
+            const participantFormLink = document.getElementById('participantFormLink');
+            participantFormLink.href = 'Participant%20Debrief%20Form%20(September 2021).docx';
+            participantFormLink.textContent = 'Open Debrief Form.';
+            participantFormLink.parentElement.style.display = 'block';
+
+
             document.getElementById('startButton').style.display = 'block';
             document.querySelector('#startButton button').style.display = 'none';
             trial = 1;
