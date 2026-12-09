@@ -7,12 +7,18 @@ document.addEventListener('keydown', handleMovement);
 let experiment = document.getElementsByClassName("experiment")[0];
 
 function onStart(){
-
+    document.getElementById('retrySaveButton').addEventListener('click', saveExperimentResults);
+    document.getElementById('participantFormLink').addEventListener('click', () => {
+        participantFormOpened = true;
+        document.getElementById('startGameButton').disabled = false;
+    });
     //COMMENT OUT WHEN YOU STOP TESTING
     // loadGame();
 }
 
 function loadGame(){
+    if (!participantFormOpened) return;
+
     let currentDisplay = getComputedStyle(experiment).display;
 
     if (currentDisplay === "none"){
@@ -28,6 +34,9 @@ function loadGame(){
     if (!trialInitialized) {
         collectedPlayerTargets = [];
         experimentTrialData = [];
+        experimentSavePayload = null;
+        document.getElementById('saveStatus').textContent = '';
+        document.getElementById('retrySaveButton').style.display = 'none';
         initializeTrial();
         trialInitialized = true;
     }
@@ -253,13 +262,13 @@ const opponentTargetLocationsByTrial = {
     ],
 
     3: [
-        {x: 7, y: 9, color: "gold", disappearing: false},
-        {x: 15, y: 9, color: "gold", disappearing: true},
+        {x: 7, y: 12, color: "gold", disappearing: false},
+        {x: 15, y: 12, color: "gold", disappearing: true},
     ],
 
     4: [
-        {x: 7, y: 9, color: "gold", disappearing: false},
-        {x: 15, y: 9, color: "gold", disappearing: true},
+        {x: 7, y: 12, color: "gold", disappearing: false},
+        {x: 15, y: 12, color: "gold", disappearing: true},
     ],
 
     5: [
@@ -332,6 +341,8 @@ let opponentTargets = [];
 let opponentAssignedTarget = null;
 let collectedPlayerTargets = [];
 let experimentTrialData = [];
+let experimentSavePayload = null;
+let experimentSaveInProgress = false;
 let exitVisible = false;
 let opponentExitVisible = false;
 let trialInitialized = false;
@@ -353,6 +364,7 @@ let playerMovementSpeed = 300;
 let opponentMovementSpeed = playerMovementSpeed / 1.5
 
 let gameStarted = false;
+let participantFormOpened = false;
 
 //CHANGE THIS TO CHANGE HOW LONG THE PLAYER WAITS BEFORE THEY CAN MOVE (ms)
 // const playerStartDelay = 1500;
@@ -575,13 +587,16 @@ function completeTrial() {
     setTimeout(() => {
         if (trial >= trialCap) {
 
-            //TODO: get these out into a csv if i cant get it off the website properly
             console.log("Experiment completed. Player-collected targets:", collectedPlayerTargets);
             console.log("Player targets by trial:", experimentTrialData.map(({trial, playerAvailableTargets}) => ({trial, targets: playerAvailableTargets})));
             console.log("Opponent targets by trial:", experimentTrialData.map(({trial, opponentTargetRecords}) => ({trial, targets: opponentTargetRecords})));
             console.log("Opponent chosen target by trial:", experimentTrialData.map(({trial, opponentChosenTarget}) => ({trial, target: opponentChosenTarget})));
+            saveExperimentResults();
             experiment.style.display = 'none';
             startText.textContent = "Thank you for participating :)";
+            document.querySelectorAll('#startButtonText h2, #startButtonText p').forEach(element => {
+                element.style.display = 'none';
+            });
             document.getElementById('startButton').style.display = 'block';
             document.querySelector('#startButton button').style.display = 'none';
             trial = 1;
@@ -606,6 +621,62 @@ function completeTrial() {
             startLoop();
         }, screenFadeDuration);
     }, screenFadeDuration);
+}
+
+function saveExperimentResults() {
+    if (experimentSaveInProgress) return;
+
+    if (!experimentSavePayload) {
+        experimentSavePayload = {
+            schemaVersion: 1,
+            submissionId: createSubmissionId(),
+            completedAt: new Date().toISOString(),
+            trialCap,
+            playerCollectedTargets: collectedPlayerTargets.map(target => ({...target})),
+            playerTargetsByTrial: experimentTrialData.map(({trial, playerAvailableTargets}) => ({
+                trial,
+                targets: playerAvailableTargets.map(target => ({...target}))
+            })),
+            opponentTargetsByTrial: experimentTrialData.map(({trial, opponentTargetRecords}) => ({
+                trial,
+                targets: opponentTargetRecords.map(target => ({...target}))
+            })),
+            opponentChosenTargetByTrial: experimentTrialData.map(({trial, opponentChosenTarget}) => ({
+                trial,
+                target: opponentChosenTarget ? {...opponentChosenTarget} : null
+            }))
+        };
+    }
+
+    experimentSaveInProgress = true;
+    const saveStatus = document.getElementById('saveStatus');
+    const retrySaveButton = document.getElementById('retrySaveButton');
+    saveStatus.textContent = 'Saving experiment results...';
+    retrySaveButton.style.display = 'none';
+
+    fetch('save-results.php', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(experimentSavePayload)
+    }).then(async response => {
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'The server rejected the results.');
+        return result;
+    }).then(result => {
+        saveStatus.textContent = `Your results were saved successfully. Reference: ${result.submissionId}`;
+    }).catch(error => {
+        console.error('Unable to save experiment results:', error);
+        saveStatus.textContent = 'Your results could not be saved. Please notify the researcher before leaving.';
+        retrySaveButton.style.display = 'inline-block';
+    }).finally(() => {
+        experimentSaveInProgress = false;
+    });
+}
+
+function createSubmissionId() {
+    const bytes = new Uint8Array(16);
+    window.crypto.getRandomValues(bytes);
+    return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
 function createTargetData(position) {

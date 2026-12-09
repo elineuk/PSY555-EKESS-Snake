@@ -48,9 +48,17 @@ h1 {
     text-align: center;
 }
 
+#saveStatus {
+    min-height: 1.5em;
+}
+
 #startText {
     font-size: 3.5rem;
     margin-bottom: 1.5rem;
+}
+
+#startButtonText p {
+    font-size:2.5rem;
 }
 
 #controlText {
@@ -70,9 +78,23 @@ button {
     cursor: pointer;
 }
 
-button:hover {
+button:hover:not(:disabled) {
     background: var(--gold);
     color: var(--night-stone);
+}
+
+button:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+a {
+    color: var(--gold);
+}
+
+a:focus-visible {
+    outline: 3px solid var(--sandstone);
+    outline-offset: 3px;
 }
 
 button:focus-visible {
