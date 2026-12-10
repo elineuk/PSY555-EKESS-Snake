@@ -584,7 +584,7 @@ const targetCountByTrial = {
     5: { player: 7, opponent: 7 },
     6: { player: 7, opponent: 7 },
     7: { player: 7, opponent: 7 },
-    8: { player: 3, opponent: 2 },
+    8: { player: 3, opponent: 3 },
     9: { player: 2, opponent: 2 },
     10: { player: 5, opponent: 5 }
 };
@@ -647,7 +647,7 @@ const targetLocationsByTrial = {
     ],
 
     9: [
-        {x: 6, y: 13, color: "black", disappearing: true},
+        {x: 4, y: 13, color: "black", disappearing: true},
         {x: 18, y: 2, color: "gold", disappearing: false},
     ],
 
@@ -707,6 +707,7 @@ const opponentTargetLocationsByTrial = {
     8: [
         { x: 7, y: 12, color: "red", disappearing: true },
         { x: 15, y: 12, color: "blue", disappearing: true },
+        { x: 20, y: 2, color: "black", disappearing: false},
     ],
     9: [
         { x: 6, y: 2, color: "gold", disappearing: false },
@@ -933,6 +934,19 @@ function initializeTrial() {
     if (roomType === '1') {
         trialTargets.push(...opponentTargets.map(target => ({ target, targetSet: 'opponent' })));
     }
+    const targetGroups = [trialTargets.map(({ target }) => target)];
+    if (roomType !== '1') targetGroups.push(opponentTargets);
+    targetGroups.forEach(targetGroup => {
+        const sameTargetCounts = new Map();
+        targetGroup.forEach(target => {
+            const key = JSON.stringify([target.color, target.disappearing]);
+            sameTargetCounts.set(key, (sameTargetCounts.get(key) || 0) + 1);
+        });
+        targetGroup.forEach(target => {
+            const key = JSON.stringify([target.color, target.disappearing]);
+            target.numberOfSameTarget = sameTargetCounts.get(key);
+        });
+    });
     const playerAvailableTargets = trialTargets.map(({ target, targetSet }) => {
         const record = { ...target, targetSet, picked: false };
         targetTrialRecords.set(target, record);
@@ -1241,6 +1255,7 @@ function move() {
             y: collectedTarget.y,
             color: collectedTarget.color,
             disappearing: collectedTarget.disappearing,
+            numberOfSameTarget: collectedTarget.numberOfSameTarget,
             timeMs: collectedTarget.time
         };
         collectedPlayerTargets.push(collectedEntry);
@@ -1324,6 +1339,7 @@ function moveOpponent() {
             y: collectedTarget.y,
             color: collectedTarget.color,
             disappearing: collectedTarget.disappearing,
+            numberOfSameTarget: collectedTarget.numberOfSameTarget,
             timeMs: collectedTimeMs
         };
         if (currentTrialLog) {
