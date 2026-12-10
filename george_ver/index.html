@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>PSY555 Experiment</title>
+    <style>
+        /* Falls back to Georgia if the font can't load (e.g. offline) */
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&display=swap');
+
+        /* IF YOU WANT TO EXPERIMENT WITH THE SIZE OF THE CELLS HERE, CHANGE THESE VALUES ONLY. */
+        :root {
+            --columns: 21;
+            --rows: 21;
+            --sizeOfCells: 20px;
+        }
+
+        /* THEME COLOURS - change these to re-colour the whole temple */
+        :root {
+            --night-stone: #1d1712;   /* page background */
+            --wall-stone: #2e251c;    /* panels, buttons */
+            --floor: #4a3b2c;         /* board floor tiles */
+            --grout: #3a2e22;         /* lines between floor tiles */
+            --gold: #e0b23c;          /* target, headings, trim */
+            --sandstone: #e8d9b5;     /* body text */
+            --jade: #3fae82;          /* the snake */
+            --jade-dark: #1f6b4d;
+            --lapis: #4f86d9;         /* YOU side (was blue) */
+            --lapis-dark: #1959bb;
+            --terracotta: #d9674a;    /* OPPONENT side (was red) */
+        }
+
+        body {
+            background-color: var(--night-stone);
+            background-image: radial-gradient(ellipse at center, #3b2e21 0%, var(--night-stone) 70%);
+            color: var(--sandstone);
+            font-family: Georgia, "Palatino Linotype", serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        h1 {
+            font-family: Cinzel, Georgia, serif;
+            font-weight: 700;
+            color: var(--gold);
+            letter-spacing: 0.08em;
+            text-shadow: 0 2px 0 #000;
+        }
+
+        /* Start screen */
+        #startButton {
+            text-align: center;
+        }
+
+        #saveStatus {
+            min-height: 1.5em;
+        }
+
+        #startText {
+            font-size: 3.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        #startButtonText p {
+            font-size: 2.5rem;
+        }
+
+        #participantFormLink {
+            width: max-content;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        #controlText {
+            font-size: 3rem;
+            margin-bottom: 1.5rem;
+        }
+
+        /* Buttons look like carved stone slabs */
+        button {
+            font-family: Cinzel, Georgia, serif;
+            font-weight: 700;
+            font-size: 1rem;
+            letter-spacing: 0.06em;
+            color: var(--gold);
+            background: linear-gradient(var(--wall-stone), #241c14);
+            border: 2px solid var(--gold);
+            padding: 10px 28px;
+            cursor: pointer;
+        }
+
+        button:hover:not(:disabled) {
+            background: var(--gold);
+            color: var(--night-stone);
+        }
+
+        button:disabled {
+            cursor: not-allowed;
+            opacity: 0.55;
+        }
+
+        a {
+            color: var(--gold);
+        }
+
+        a:focus-visible {
+            outline: 3px solid var(--sandstone);
+            outline-offset: 3px;
+        }
+
+        button:focus-visible {
+            outline: 3px solid var(--sandstone);
+            outline-offset: 3px;
+        }
+
+        /* Everything on the Page */
+        .experiment {
+            display: none;
+        }
+
+        /* The same as .experiment but not hidden */
+        .experiment-layout {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Text at the top of the screen */
+        .collected-targets {
+            margin-bottom: 4px;
+        }
+
+        .collected-targets h1 {
+            font-size: 1.6rem;
+            margin: 10px 0;
+        }
+
+        /* The grids container - a gold-trimmed frame, split blue/red for YOU/OPPONENT */
+        .experiment-display {
+            height: 100%;
+            width: 100%;
+            left: 0;
+            top: 0;
+            border: 0 solid;
+            display: flex;
+            box-shadow: 0 0 0 3px var(--gold), 0 12px 40px rgba(0, 0, 0, 0.6);
+        }
+
+        /* An individual grid instance */
+        .experiment-border {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .experiment-border p {
+            text-align: center;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        /* Both grids - stone floor tiles drawn with the grid lines, one tile per cell */
+        .experiment-board-left, .experiment-board-right {
+            display: grid;
+            grid-template-columns: repeat(var(--columns), var(--sizeOfCells));
+            grid-template-rows: repeat(var(--rows), var(--sizeOfCells));
+            background-color: var(--floor);
+            background-image:
+                linear-gradient(var(--grout) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grout) 1px, transparent 1px);
+            background-size: var(--sizeOfCells) var(--sizeOfCells);
+        }
+
+        /* PLAYER SIDE */
+        .experiment-board-left {
+            border: 1px solid var(--lapis);
+        }
+
+        /* CPU SIDE */
+        .experiment-board-right {
+            border: 1px solid var(--terracotta);
+        }
+
+        .player-text {
+            display: flex;
+            width: 100%;
+            justify-content: space-between;
+            font-family: Cinzel, Georgia, serif;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+        }
+
+        .player-text p {
+            margin: 10px 4px;
+        }
+
+        #player {
+            color: var(--lapis);
+        }
+
+        #opponent {
+            color: var(--terracotta);
+        }
+
+        #border1Button, #border2Button {
+            margin-top: 12px;
+        }
+
+        #border1Button {
+            display: block;
+        }
+
+        #border2Button {
+            display: none;
+        }
+
+        #border1Button, #border2Button {
+            display: none !important;
+        }
+
+        /* The snake */
+        .player {
+            background-color: var(--lapis);
+            border-radius: 4px;
+            box-shadow: inset 0 0 0 2px var(--lapis-dark);
+        }
+
+        .opponent-player {
+            background-color: var(--terracotta);
+            border-radius: 4px;
+            box-shadow: inset 0 0 0 2px #8f3e2d;
+        }
+
+        /* The artefact - a gem */
+        .target {
+            background: radial-gradient(circle at 35% 30%, #fff3b8, var(--gold) 55%, #9a7418);
+            clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+        }
+
+        .opponent-target {
+            background: radial-gradient(circle at 35% 30%, #ffd8cb, #ff8b67 55%, #a63822);
+            clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+        }
+
+        .exit {
+            position: relative;
+            box-sizing: border-box;
+            background: linear-gradient(135deg, #a9f5ff, #28a9c2 55%, #124b70);
+        }
+
+        .exit::after {
+            content: "";
+            position: absolute;
+            inset: 3px 5px 0;
+            background: white;
+            border: 1px solid #a9f5ff;
+            border-bottom: 0;
+        }
+
+        .opponent-exit {
+            background: linear-gradient(135deg, #ffe0b8, #e97850 55%, #762f39);
+        }
+
+        .opponent-exit::after {
+            background: white;
+            border-color: #ffc2a8;
+        }
+
+        .screen-fade {
+            position: fixed;
+            inset: 0;
+            z-index: 10;
+            background: #000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 600ms linear;
+        }
+
+        .screen-fade.visible {
+            opacity: 1;
+        }
+
+        .form-panel {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 20;
+            overflow-y: auto;
+            padding: 24px;
+            box-sizing: border-box;
+            background: rgba(20, 15, 11, 0.97);
+        }
+
+        .form-content {
+            max-width: 760px;
+            margin: 0 auto;
+            line-height: 1.55;
+        }
+
+        .form-content h2, .form-content h3 { color: var(--gold); }
+        .form-content label { display: block; margin: 12px 0; }
+        .form-content input[type="checkbox"] { margin-right: 8px; }
+        .form-actions { display: flex; gap: 12px; flex-wrap: wrap; margin: 24px 0; }
+
+        @keyframes target-fade {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="startButton">
+    <div id="startButtonText">
+        <h1 id="startText">Player Behaviour Experiment</h1>
+        <h2 id="belowStartText">Please read and complete the consent form before continuing.</h2>
+        <p><button id="participantFormLink" type="button">Read and complete consent form</button></p>
+        <p id="controlText">Arrow Keys/WASD to Move</p>
+    </div>
+    <button id="startGameButton" onclick="loadGame()" disabled>I have consented and I am ready to begin</button>
+    <p id="saveStatus" role="status" aria-live="polite"></p>
+    <button id="retrySaveButton" type="button" style="display: none">Retry saving results</button>
+</div>
+
+<div class="experiment">
+    <div class="experiment-layout">
+
+        <div class="collected-targets">
+            <h1 id="trial">trial: 1</h1>
+        </div>
+
+        <div class="experiment-display">
+            <div class="experiment-border">
+                <div class="experiment-board-left" id="gameBoard"></div>
+            </div>
+            <div class="experiment-border">
+                <div class="experiment-board-right" id="opponentBoard" aria-label="Opponent grid"></div>
+            </div>
+        </div>
+
+        <div class="player-text">
+            <p id="player">YOU</p>
+            <p id="opponent">OPPONENT</p>
+        </div>
+
+        <!-- these are for changing room type mid game, but its hidden in css and breaks if i remove it so lmfao -->
+        <div id="border1Button">
+            <button onclick="changeRoomType('1')">Change to Combined</button>
+        </div>
+
+        <div id="border2Button">
+            <button onclick="changeRoomType('2')">Change to Seperated</button>
+        </div>
+    </div>
+</div>
+<section id="consentPanel" class="form-panel" role="dialog" aria-modal="true" aria-labelledby="consentTitle">
+    <div class="form-content">
+        <h1 id="consentTitle">Participant Information Sheet and Research Consent Form</h1>
+        <p><strong>Analysing Consumer Behaviour Through Gamified CTA Prompts</strong> (EMS13546)</p>
+        <p><strong>Researchers:</strong> Ellis Paterson, Kyle Reid, Elliot Line, Sean Griffin, Sreelekshmi Ramakrishna Pillai</p>
+        <h2>What is the research about?</h2>
+        <p>We invite you to participate in a research project analysing player behaviour through a web-based game. Your choices made within the game will be stored and processed.</p>
+        <h2>Do I have to take part?</h2>
+        <p>This form has been written to help you decide if you would like to take part. It is up to you whether you wish to take part. If you decide to take part, you are free to withdraw at any time without providing a reason and without penalty.</p>
+        <h2>What will I be required to do?</h2>
+        <p>You will play as a snake trapped in a chamber and escape by gathering artefacts. You will play alongside an opponent who is also collecting artefacts. A brief tutorial, including the game controls, will be shown before the game starts.</p>
+        <h2>How will you handle my data?</h2>
+        <p>Your data will be stored in a csv format and will only be accessible to the main researchers. It will be fully anonymised at the point of collection. Responses will be treated in confidence, and it will not be possible to identify individuals in any dissemination of the research. Abertay University acts as the Data Controller (DataProtectionOfficer@abertay.ac.uk).</p>
+        <p><strong>Researcher contacts:</strong><br>George (Supervisor): p.g.lovell@abertay.ac.uk<br>Ellis: 2506083@abertay.ac.uk<br>Kyle: 2101317@abertay.ac.uk<br>Elliot: 2606871@abertay.ac.uk<br>Sean: 220132@abertay.ac.uk<br>Sreelekshmi: 2608668@abertay.ac.uk</p>
+        <h2>Retention of research data</h2>
+        <p>Researchers are obliged to retain research data for up to 10 years post-publication, however your anonymised research data may be retained indefinitely (e.g., so that researchers engage in open research, and other researchers can access their data to confirm the conclusions of published work). Consistent with our data retention policy, researchers retain consent forms for as long as we continue to hold information about a data subject and for 10 years for published research (including Research Degree thesis).</p>
+        <h2>Consent statement</h2>
+        <p>Abertay University attaches high priority to the ethical conduct of research. Indicating your consent confirms that you are willing to participate; it does not commit you to anything you do not wish to do, and you may withdraw at any time. Please confirm each statement:</p>
+        <div id="consentChecks">
+            <label><input type="checkbox" class="consent-check"> I understand the contents of the participant information sheet and consent form.</label>
+            <label><input type="checkbox" class="consent-check"> I have had the opportunity to ask questions about the research and have had them answered satisfactorily.</label>
+            <label><input type="checkbox" class="consent-check"> I understand that participation is voluntary and I can withdraw at any time without penalty or explanation.</label>
+            <label><input type="checkbox" class="consent-check"> I understand who has access to my data and how it will be handled.</label>
+            <label><input type="checkbox" id="consentAgree"> Yes, I consent to take part in this study, which will use my data for further research examining whether scarcity and urgency tactics affect consumer decision making.</label>
+        </div>
+        <p>You can find the procedure for complaints and the privacy notice and legal basis for processing research data at <a href="https://www.abertay.ac.uk/legal/privacy-notice-for-research-participants/" target="_blank" rel="noopener">Abertay's research participant privacy notice</a>.</p>
+        <div class="form-actions"><button id="confirmConsent" type="button" disabled>I consent and continue</button><button id="declineConsent" type="button">I do not consent</button></div>
+    </div>
+</section>
+<section id="debriefPanel" class="form-panel" role="dialog" aria-modal="true" aria-labelledby="debriefTitle">
+    <div class="form-content">
+        <h1 id="debriefTitle">Participant Debrief</h1>
+        <p><strong>Analysing Consumer Behaviour Through Gamified CTA Prompts</strong> (EMS13546)</p>
+        <p>Ellis Paterson, Kyle Reid, Elliot Line, Sean Griffin, Sreelekshmi Ramakrishna Pillai</p>
+        <p>Thank you for taking part in this research project; your contribution is valuable.</p>
+        <h2>Nature of the research</h2>
+        <p>This experiment aimed to see if tactics such as artificial scarcity and urgency tactics had a measurable impact on consumer decision making. To help in answering this question, you the participant have just played through a game where the goal was to collect various targets, till now referred to as "artefacts" to progress.
+            <br>
+            <br>
+            It is at this point we can reveal that we intentionally omitted the fact that all targets were given an equal, meaningless value, which was done to see how you the participant created your own perceived value of the targets you saw.
+            <br>
+            <br>
+            The data collected from this study will be used to help understand whether the various methods of ‘call-to-action' successfully impacted consumer's actions when faced with a choice. Using a gamified approach to mimic these marketing tactics allows us to measure the impact outwith its normal environment of online shopping to help determine whether perceived value truly plays a part in users’ behaviour.
+        </p>
+        <h2>Data</h2>
+        <p>Your data will be stored, shared, and processed as outlined in the Participant Information Sheet and Consent Form (EMS13546). You may withdraw at any time. As your data is anonymous at the point of collection, it cannot be withdrawn after that point because it cannot be linked back to you.</p>
+        <h2>Sources of support</h2>
+        <p>If taking part has raised any issues for you personally, you can contact <a href="https://www.abertay.ac.uk/life/student-support-and-services/counselling/" target="_blank" rel="noopener">Abertay Student Services</a>. If you do not attend Abertay, you can contact the researchers using the details below.</p>
+        <h2>Contact</h2>
+        <p>For further questions, contact the researcher or supervisor:<br>George Lowell, Abertay University<br><a href="mailto:p.g.lovell@abertay.ac.uk">p.g.lovell@abertay.ac.uk</a></p>
+        <p>Thank you once again for taking part in the research!</p>
+        <button id="closeDebrief" type="button">Close debrief</button>
+    </div>
+</section>
+<div id="screenFade" class="screen-fade" aria-hidden="true"></div>
+
+<script>
+"use strict";
+
+document.addEventListener('DOMContentLoaded', onStart);
+document.addEventListener('keydown', handleMovement);
+
+const experiment = document.getElementsByClassName("experiment")[0];
+
+function onStart() {
+    document.getElementById('retrySaveButton').addEventListener('click', saveExperimentResults);
+    document.getElementById('participantFormLink').addEventListener('click', () => {
+        if (participantFormOpened) {
+            document.getElementById('debriefPanel').style.display = 'block';
+        } else {
+            document.getElementById('consentPanel').style.display = 'block';
+        }
+    });
+    document.querySelectorAll('.consent-check').forEach(input => input.addEventListener('change', updateConsentButton));
+    document.getElementById('consentAgree').addEventListener('change', updateConsentButton);
+    document.getElementById('confirmConsent').addEventListener('click', () => {
+        participantFormOpened = true;
+        document.getElementById('participantFormLink').style.display = 'none';
+        document.getElementById('consentPanel').style.display = 'none';
+        document.getElementById('startGameButton').disabled = false;
+    });
+    document.getElementById('declineConsent').addEventListener('click', () => {
+        document.getElementById('consentPanel').style.display = 'none';
+        document.getElementById('startButtonText').innerHTML = '<h1>Thank you</h1><p>You have chosen not to take part.</p>';
+        document.getElementById('startGameButton').style.display = 'none';
+    });
+    document.getElementById('closeDebrief').addEventListener('click', () => {
+        document.getElementById('debriefPanel').style.display = 'none';
+    });
+}
+
+function updateConsentButton() {
+    const checks = Array.from(document.querySelectorAll('.consent-check'));
+    document.getElementById('confirmConsent').disabled = !document.getElementById('consentAgree').checked || checks.some(input => !input.checked);
+}
+
+function loadGame() {
+    if (!participantFormOpened) return;
+
+    const currentDisplay = getComputedStyle(experiment).display;
+
+    if (currentDisplay === "none") {
+        experiment.style.display = "flex";
+        document.getElementById("startButton").style.display = "none";
+    } else {
+        experiment.style.display = "none";
+    }
+
+    if (!trialInitialized) {
+        collectedPlayerTargets = [];
+        experimentTrialData = [];
+        trialLogs = [];
+        currentTrialLog = null;
+        experimentSavePayload = null;
+        document.getElementById('saveStatus').textContent = '';
+        document.getElementById('retrySaveButton').style.display = 'none';
+        initializeTrial();
+        trialInitialized = true;
+    }
+
+    trialStartedAt = Date.now();
+    if (currentTrialLog && currentTrialLog.startedAt === null) {
+        currentTrialLog.startedAt = trialStartedAt;
+    }
+    gameStarted = true;
+    console.log("GAME STARTED");
+    draw();
+    startLoop();
+}
+
+const root = document.documentElement;
+
+const column = Number(getComputedStyle(root).getPropertyValue("--columns"));
+const row = Number(getComputedStyle(root).getPropertyValue("--rows"));
+const size = parseFloat(getComputedStyle(root).getPropertyValue("--sizeOfCells"));
+
+let currentColumns = column;
+let roomType = '2';
+
+function changeRoomType(mode) {
+    const previousOpponentOffset = getOpponentColumnOffset();
+    roomType = mode;
+    const opponentColumnShift = getOpponentColumnOffset() - previousOpponentOffset;
+    if (opponentColumnShift !== 0) {
+        opponent.forEach(position => position.x += opponentColumnShift);
+        opponentTargets.forEach(target => target.x += opponentColumnShift);
+    }
+
+    if (mode === '1') {
+        currentColumns = column * 2;
+
+        document.querySelector(".experiment-board-left").style.borderRight = "none";
+        document.querySelector(".experiment-board-left").style.gridTemplateColumns = `repeat(${column * 2}, ${size}px)`;
+        document.querySelector(".experiment-board-left").style.gridTemplateRows = `repeat(${row}, ${size}px)`;
+        document.querySelector(".experiment-board-right").style.borderLeft = "none";
+        document.querySelector(".experiment-board-right").style.display = "none";
+
+        document.getElementById("border1Button").style.display = "none";
+        document.getElementById("border2Button").style.display = "block";
+    } else {
+        currentColumns = column;
+
+        if (player[0].x > column) player[0].x = column;
+        targets = targets.filter(target => target.x <= column &&
+            !player.some(segment => segment.x === target.x && segment.y === target.y));
+
+        document.querySelector(".experiment-display").style.display = "flex";
+
+        document.querySelector(".experiment-board-left").style.border = "1px solid var(--lapis)";
+        document.querySelector(".experiment-board-left").style.gridTemplateColumns = `repeat(${column}, ${size}px)`;
+        document.querySelector(".experiment-board-left").style.gridTemplateRows = `repeat(${row}, ${size}px)`;
+
+        document.querySelector(".experiment-board-right").style.display = "grid";
+        document.querySelector(".experiment-board-right").style.border = "1px solid var(--terracotta)";
+        document.querySelector(".experiment-board-right").style.gridTemplateColumns = `repeat(${column}, ${size}px)`;
+        document.querySelector(".experiment-board-right").style.gridTemplateRows = `repeat(${row}, ${size}px)`;
+
+        document.getElementById("border1Button").style.display = "block";
+        document.getElementById("border2Button").style.display = "none";
+    }
+
+    if (gameStarted) startOpponentLoop();
+    draw();
+}
+
+// =================================================================================================================
+// GAME LOGIC
+// =================================================================================================================
+
+const board = document.getElementById("gameBoard");
+const opponentBoard = document.querySelector(".experiment-board-right");
+const startText = document.getElementById("startText");
+
+let player = [{ x: column / 2, y: row }];
+let opponent = [{ x: Math.ceil(column / 2), y: row }];
+
+let trial = 1;
+const trialCap = 10;
+const targetFadeDuration = 6000;
+
+const targetFadeStartedAt = new WeakMap();
+const targetTrialRecords = new WeakMap();
+const opponentTargetTrialRecords = new WeakMap();
+const defaultTargetColor = "#e0b23c";
+
+// =================================================================================================================
+// THIS IS THE PLACE FOR HARDCODING EVERYTHING FOR THE EXPERIENCE
+
+const roomTypeByTrial = {
+    1: "2",
+    2: "2",
+    3: "2",
+    4: "2",
+    5: "2",
+    6: "2",
+    7: "2",
+    8: "2",
+    9: "2",
+    10: "2",
+};
+
+const targetCount = 2;
+const targetCountByTrial = {
+    1: { player: 2, opponent: 2 },
+    2: { player: 2, opponent: 2 },
+    3: { player: 2, opponent: 2 },
+    4: { player: 2, opponent: 2 },
+    5: { player: 7, opponent: 7 },
+    6: { player: 7, opponent: 7 },
+    7: { player: 7, opponent: 7 },
+    8: { player: 3, opponent: 2 },
+    9: { player: 2, opponent: 2 },
+    10: { player: 5, opponent: 5 }
+};
+
+const targetLocationsByTrial = {
+    1: [
+        {x: 7, y: 9, color: "black", disappearing: false},
+        {x: 15, y: 9, color: "black", disappearing: false},
+    ],
+
+    2: [
+        {x: 6, y: 13, color: "black", disappearing: false},
+        {x: 18, y: 2, color: "gold", disappearing: false},
+    ],
+
+    3: [
+        {x: 7, y: 2, color: "gold", disappearing: false},
+        {x: 15, y: 2, color: "gold", disappearing: true},
+    ],
+
+    4: [
+        {x: 7, y: 12, color: "gold", disappearing: false},
+        {x: 15, y: 12, color: "gold", disappearing: true},
+    ],
+
+    5: [
+        {x: 2, y: 6, color: "green", disappearing: false},
+        {x: 2, y: 10, color: "blue", disappearing: false},
+        {x: 20, y: 10, color: "blue", disappearing: false},
+        {x: 6, y: 10, color: "red", disappearing: false},
+        {x: 6, y: 6, color: "red", disappearing: false},
+        {x: 16, y: 6, color: "red", disappearing: false},
+        {x: 16, y: 10 , color: "red", disappearing: false},
+    ],
+
+    6: [
+        {x: 2, y: 6, color: "blue", disappearing: false},
+        {x: 2, y: 10, color: "red", disappearing: false},
+        {x: 20, y: 10, color: "red", disappearing: false},
+        {x: 6, y: 10, color: "green", disappearing: false},
+        {x: 6, y: 6, color: "green", disappearing: false},
+        {x: 16, y: 6, color: "green", disappearing: false},
+        {x: 16, y: 10 , color: "green", disappearing: false},
+    ],
+
+    7: [
+        {x: 2, y: 6, color: "red", disappearing: false},
+        {x: 2, y: 10, color: "green", disappearing: false},
+        {x: 20, y: 10, color: "green", disappearing: false},
+        {x: 6, y: 10, color: "blue", disappearing: false},
+        {x: 6, y: 6, color: "blue", disappearing: false},
+        {x: 16, y: 6, color: "blue", disappearing: false},
+        {x: 16, y: 10 , color: "blue", disappearing: false},
+    ],
+
+    8: [
+        {x: 7, y: 12, color: "red", disappearing: true},
+        {x: 15, y: 12, color: "blue", disappearing: true},
+        {x: 2, y: 2, color: "black", disappearing: false},
+    ],
+
+    9: [
+        {x: 6, y: 13, color: "black", disappearing: true},
+        {x: 18, y: 2, color: "gold", disappearing: false},
+    ],
+
+    10: [
+        {x: 5, y: 19, color: "red", disappearing: true},
+        {x: 7, y: 17, color: "red", disappearing: true},
+        {x: 12, y: 6, color: "gold", disappearing: false},
+        {x: 14, y: 17, color: "red", disappearing: true},
+        {x: 16, y: 19, color: "red", disappearing: true},
+    ],
+};
+
+const opponentTargetLocationsByTrial = {
+    1: [
+        { x: 7, y: 9, color: "black", disappearing: false },
+        { x: 15, y: 9, color: "black", disappearing: false },
+    ],
+    2: [
+        { x: 7, y: 14, color: "black", disappearing: false },
+        { x: 15, y: 14, color: "gold", disappearing: false },
+    ],
+    3: [
+        { x: 7, y: 12, color: "gold", disappearing: false },
+        { x: 15, y: 12, color: "gold", disappearing: true },
+    ],
+    4: [
+        { x: 7, y: 12, color: "gold", disappearing: false },
+        { x: 15, y: 12, color: "gold", disappearing: true },
+    ],
+    5: [
+        { x: 8, y: 6, color: "green", disappearing: false },
+        { x: 11, y: 6, color: "blue", disappearing: false },
+        { x: 14, y: 6, color: "blue", disappearing: false },
+        { x: 2, y: 6, color: "red", disappearing: false },
+        { x: 5, y: 6, color: "red", disappearing: false },
+        { x: 17, y: 6, color: "red", disappearing: false },
+        { x: 20, y: 6, color: "red", disappearing: false },
+    ],
+    6: [
+        { x: 11, y: 6, color: "blue", disappearing: false },
+        { x: 8, y: 6, color: "red", disappearing: false },
+        { x: 14, y: 6, color: "red", disappearing: false },
+        { x: 2, y: 6, color: "green", disappearing: false },
+        { x: 5, y: 6, color: "green", disappearing: false },
+        { x: 17, y: 6, color: "green", disappearing: false },
+        { x: 20, y: 6, color: "green", disappearing: false },
+    ],
+    7: [
+        { x: 11, y: 6, color: "red", disappearing: false },
+        { x: 8, y: 6, color: "green", disappearing: false },
+        { x: 14, y: 6, color: "green", disappearing: false },
+        { x: 2, y: 6, color: "blue", disappearing: false },
+        { x: 5, y: 6, color: "blue", disappearing: false },
+        { x: 17, y: 6, color: "blue", disappearing: false },
+        { x: 20, y: 6, color: "blue", disappearing: false },
+    ],
+    8: [
+        { x: 7, y: 12, color: "red", disappearing: true },
+        { x: 15, y: 12, color: "blue", disappearing: true },
+    ],
+    9: [
+        { x: 6, y: 2, color: "gold", disappearing: false },
+        { x: 18, y: 13, color: "red", disappearing: true },
+    ],
+    10: [
+        { x: 3, y: 12, color: "red", disappearing: true },
+        { x: 7, y: 12, color: "red", disappearing: true },
+        { x: 12, y: 6, color: "gold", disappearing: false },
+        { x: 14, y: 12, color: "red", disappearing: true },
+        { x: 18, y: 12, color: "red", disappearing: true },
+    ],
+};
+
+const opponentTargetIndexByTrial = {
+    1: 0,
+    2: 1,
+    3: 1,
+    4: 1,
+    5: 0,
+    6: 2,
+    7: 1,
+    8: 1,
+    9: 1,
+    10: 2,
+};
+
+let targets = [];
+let opponentTargets = [];
+let opponentAssignedTarget = null;
+let collectedPlayerTargets = [];
+let experimentTrialData = [];
+let trialLogs = [];
+let currentTrialLog = null;
+let playerStepCounter = 0;
+let opponentStepCounter = 0;
+let experimentSavePayload = null;
+let experimentSaveInProgress = false;
+let exitVisible = false;
+let opponentExitVisible = false;
+let trialInitialized = false;
+let transitionInProgress = false;
+const screenFadeDuration = 600;
+
+let direction = 'up';
+let opponentDirection = 'up';
+let directionQueue = [];
+
+let gameInterval;
+let opponentInterval;
+let trialStartedAt = null;
+
+// default player speed is 300
+let playerMovementSpeed = 300;
+let opponentMovementSpeed = playerMovementSpeed / 1.5;
+
+let gameStarted = false;
+let participantFormOpened = false;
+let playerHasMoved = false;
+let opponentReachedExit = false;
+
+let playerCanMove = false;
+
+function startLoop() {
+    clearInterval(gameInterval);
+    gameInterval = null;
+    playerCanMove = false;
+
+    startOpponentLoop();
+    if (opponentReachedExit) startPlayerLoop();
+}
+
+function startPlayerLoop() {
+    if (!gameStarted || !opponentReachedExit || gameInterval !== null) return;
+        playerCanMove = true;
+        directionQueue = [];
+        gameInterval = setInterval(() => {
+            move();
+            draw();
+        }, playerMovementSpeed);
+}
+
+function stopPlayerLoop() {
+    clearInterval(gameInterval);
+    gameInterval = null;
+    playerCanMove = false;
+}
+
+function startOpponentLoop() {
+    clearInterval(opponentInterval);
+    if (!gameStarted) return;
+    opponentInterval = setInterval(() => {
+        moveOpponent();
+        draw();
+    }, opponentMovementSpeed);
+}
+
+function draw() {
+    targets = updateTargetDisappearance(targets, Date.now(), playerHasMoved);
+    opponentTargets = updateTargetDisappearance(opponentTargets);
+    board.innerHTML = '';
+    opponentBoard.innerHTML = '';
+    createPlayer();
+    createTarget(targets, board);
+    if (exitVisible) createExit();
+    createOpponent();
+    const opponentTargetBoard = roomType === '1' ? board : opponentBoard;
+    createTarget(opponentTargets, opponentTargetBoard, 'opponent-target');
+    if (opponentExitVisible) createOpponentExit(opponentTargetBoard);
+}
+
+function createPlayer() {
+    const playerElements = player.map(() => createElement('div', 'player'));
+    setPosition(playerElements, player);
+    playerElements.forEach(element => board.appendChild(element));
+}
+
+function createOpponent() {
+    const opponentElements = opponent.map(() => createElement('div', 'opponent-player'));
+    setPosition(opponentElements, opponent);
+    const targetBoard = roomType === '1' ? board : opponentBoard;
+    opponentElements.forEach(element => targetBoard.appendChild(element));
+}
+
+function createElement(tag, className) {
+    const element = document.createElement(tag);
+    element.className = className;
+    return element;
+}
+
+function setPosition(elements, positions) {
+    elements.forEach((element, index) => {
+        element.style.gridColumn = positions[index].x;
+        element.style.gridRow = positions[index].y;
+    });
+}
+
+function createTarget(targetPositions, targetBoard = board, className = 'target') {
+    const now = Date.now();
+    const targetElements = targetPositions.map(target => {
+        const element = createElement('div', className);
+        element.style.background = target.color;
+        if (target.disappearing) {
+            const fadeStartedAt = targetFadeStartedAt.get(target) ?? now;
+            const elapsed = Math.max(0, now - fadeStartedAt);
+            element.style.animation = `target-fade ${targetFadeDuration}ms linear -${elapsed}ms forwards`;
+        }
+        return element;
+    });
+    setPosition(targetElements, targetPositions);
+    targetElements.forEach(element => targetBoard.appendChild(element));
+}
+
+function createExit() {
+    const element = createElement('div', 'exit');
+    element.setAttribute('aria-label', 'Exit to next trial');
+    setPosition([element], [getExitPosition()]);
+    board.appendChild(element);
+}
+
+function createOpponentExit(targetBoard) {
+    const element = createElement('div', 'exit opponent-exit');
+    element.setAttribute('aria-label', 'Opponent exit to next trial');
+    setPosition([element], [getOpponentExitPosition()]);
+    targetBoard.appendChild(element);
+}
+
+function getExitPosition() {
+    return { x: Math.ceil(column / 2), y: 1 };
+}
+
+function getOpponentExitPosition() {
+    return { x: getOpponentColumnOffset() + Math.ceil(column / 2), y: 1 };
+}
+
+function getOpponentColumnOffset() {
+    return roomType === '1' ? column : 0;
+}
+
+function initializeTrial() {
+    targets = [];
+    opponentTargets = [];
+    exitVisible = false;
+    opponentExitVisible = false;
+    opponentReachedExit = false;
+    playerHasMoved = false;
+    changeRoomType(roomTypeByTrial[trial] || '2');
+
+    player = [{ x: Math.ceil(column / 2), y: row }];
+    const opponentColumnOffset = getOpponentColumnOffset();
+    opponent = [{ x: opponentColumnOffset + Math.ceil(column / 2), y: row }];
+    direction = 'up';
+    opponentDirection = 'up';
+    directionQueue = [];
+    playerStepCounter = 0;
+    opponentStepCounter = 0;
+
+    const trialTargetLocations = targetLocationsByTrial[trial] || [];
+    const trialTargetCounts = targetCountByTrial[trial] || {};
+    const playerTargetCount = trialTargetCounts.player ?? targetCount;
+    const opponentTargetCount = trialTargetCounts.opponent ?? targetCount;
+    for (let i = 0; i < playerTargetCount; i++) {
+        const target = trialTargetLocations[i]
+            ? createTargetData(trialTargetLocations[i])
+            : positionTarget(targets);
+        if (!target) break;
+        targets.push(target);
+    }
+
+    const opponentTargetLocations = opponentTargetLocationsByTrial[trial] || [];
+    const opponentOccupiedPositions = roomType === '1' ? [...opponent, ...player] : opponent;
+    for (let i = 0; i < opponentTargetCount; i++) {
+        const target = opponentTargetLocations[i]
+            ? createTargetData({
+                ...opponentTargetLocations[i],
+                x: opponentTargetLocations[i].x + opponentColumnOffset
+            })
+            : positionTarget(opponentTargets, opponentOccupiedPositions, column, opponentColumnOffset);
+        if (!target) break;
+        opponentTargets.push(target);
+    }
+
+    const trialTargets = targets.map(target => ({ target, targetSet: 'player' }));
+    if (roomType === '1') {
+        trialTargets.push(...opponentTargets.map(target => ({ target, targetSet: 'opponent' })));
+    }
+    const playerAvailableTargets = trialTargets.map(({ target, targetSet }) => {
+        const record = { ...target, targetSet, picked: false };
+        targetTrialRecords.set(target, record);
+        return record;
+    });
+    const opponentTargetRecords = opponentTargets.map(target => {
+        const record = { ...target, picked: false, pickedBy: null };
+        opponentTargetTrialRecords.set(target, record);
+        return record;
+    });
+    const opponentTargetList = roomType === '1' ? [...opponentTargets, ...targets] : opponentTargets;
+    const configuredOpponentTargetIndex = opponentTargetIndexByTrial[trial] ?? 0;
+    const opponentChosenTarget = opponentTargetList[configuredOpponentTargetIndex] || opponentTargetList[0];
+    const opponentChosenTargetIndex = opponentTargetList.indexOf(opponentChosenTarget);
+    opponentAssignedTarget = opponentChosenTarget || null;
+
+    const opponentChosenMeta = opponentChosenTarget ? {
+        targetIndex: opponentChosenTargetIndex,
+        targetSet: opponentTargets.includes(opponentChosenTarget) ? 'opponent' : 'player',
+        x: opponentChosenTarget.x,
+        y: opponentChosenTarget.y,
+        color: opponentChosenTarget.color,
+        disappearing: opponentChosenTarget.disappearing
+    } : null;
+
+    experimentTrialData.push({
+        trial,
+        playerAvailableTargets,
+        opponentTargetRecords,
+        opponentChosenTarget: opponentChosenMeta
+    });
+
+    currentTrialLog = {
+        trial,
+        roomType: roomTypeByTrial[trial] || '2',
+        startedAt: null,
+        endedAt: null,
+        durationMs: null,
+        playerInitialTargets: playerAvailableTargets.map(t => ({ ...t })),
+        opponentInitialTargets: opponentTargetRecords.map(t => ({ ...t })),
+        opponentAssignedTarget: opponentChosenMeta,
+        playerWallHits: 0,
+        playerPath: [],
+        opponentPath: [],
+        playerCollected: [],
+        opponentCollected: []
+    };
+    trialLogs.push(currentTrialLog);
+
+    document.getElementById('trial').textContent = `trial: ${trial}`;
+    draw();
+}
+
+function finalizeCurrentTrialLog() {
+    if (!currentTrialLog) return;
+    const endedAt = Date.now();
+    currentTrialLog.endedAt = endedAt;
+    currentTrialLog.durationMs = currentTrialLog.startedAt !== null
+        ? endedAt - currentTrialLog.startedAt
+        : null;
+}
+
+function completeTrial() {
+    if (transitionInProgress) return;
+    transitionInProgress = true;
+    gameStarted = false;
+    stopPlayerLoop();
+    clearInterval(opponentInterval);
+    finalizeCurrentTrialLog();
+
+    const screenFade = document.getElementById('screenFade');
+    screenFade.classList.add('visible');
+    setTimeout(() => {
+        if (trial >= trialCap) {
+            console.log("Experiment completed. Trial rows:", trialLogs);
+            saveExperimentResults();
+            experiment.style.display = 'none';
+            startText.textContent = "Thank you for participating :)";
+            document.querySelectorAll('#startButtonText h2, #startButtonText p').forEach(element => {
+                element.style.display = 'none';
+            });
+            document.getElementById('startGameButton').style.display = 'none';
+
+            document.getElementById('belowStartText').textContent = 'Please read the debrief form.';
+            document.getElementById('participantFormLink').textContent = 'Read debrief form';
+            document.getElementById('participantFormLink').style.display = 'block';
+            document.getElementById('participantFormLink').parentElement.style.display = 'block';
+
+            document.getElementById('startButton').style.display = 'block';
+            trial = 1;
+            trialInitialized = false;
+            targets = [];
+            opponentTargets = [];
+            exitVisible = false;
+            opponentExitVisible = false;
+            trialStartedAt = null;
+            screenFade.classList.remove('visible');
+            transitionInProgress = false;
+            return;
+        }
+
+        trial++;
+        initializeTrial();
+        screenFade.classList.remove('visible');
+        setTimeout(() => {
+            trialStartedAt = Date.now();
+            if (currentTrialLog && currentTrialLog.startedAt === null) {
+                currentTrialLog.startedAt = trialStartedAt;
+            }
+            transitionInProgress = false;
+            gameStarted = true;
+            startLoop();
+        }, screenFadeDuration);
+    }, screenFadeDuration);
+}
+
+function saveExperimentResults() {
+    if (experimentSaveInProgress) return;
+
+    if (!experimentSavePayload) {
+        experimentSavePayload = {
+            schemaVersion: 2,
+            submissionId: createSubmissionId(),
+            completedAt: new Date().toISOString(),
+            trialCap,
+            trialRows: trialLogs.map(t => ({
+                ...t,
+                playerInitialTargets: t.playerInitialTargets.map(x => ({ ...x })),
+                //opponentInitialTargets: t.opponentInitialTargets.map(x => ({ ...x })),
+                //opponentAssignedTarget: t.opponentAssignedTarget ? { ...t.opponentAssignedTarget } : null,
+                //playerPath: t.playerPath.map(p => ({ ...p })),
+                //opponentPath: t.opponentPath.map(p => ({ ...p })),
+                playerCollected: t.playerCollected.map(c => ({ ...c })),
+                //opponentCollected: t.opponentCollected.map(c => ({ ...c }))
+            })),
+            playerCollectedTargets: collectedPlayerTargets.map(target => ({ ...target }))
+        };
+    }
+
+    experimentSaveInProgress = true;
+    const saveStatus = document.getElementById('saveStatus');
+    const retrySaveButton = document.getElementById('retrySaveButton');
+    saveStatus.textContent = 'Saving experiment results...';
+    retrySaveButton.style.display = 'none';
+
+    fetch('save-data.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(experimentSavePayload)
+    }).then(async response => {
+        const rawText = await response.text();
+        let result = {};
+        if (rawText) {
+            try {
+                result = JSON.parse(rawText);
+            } catch {
+                throw new Error(`Invalid JSON from server (HTTP ${response.status}): ${rawText.slice(0, 120)}`);
+            }
+        }
+        if (!response.ok) {
+            throw new Error(result.error || `Server rejected results (HTTP ${response.status}).`);
+        }
+        return result;
+    }).then(result => {
+        saveStatus.textContent = `Your results were saved successfully. Reference: ${result.submissionId}`;
+    }).catch(error => {
+        console.error('Unable to save experiment results:', error);
+        saveStatus.textContent = 'Your results could not be saved. Please notify the researcher before leaving.';
+        retrySaveButton.style.display = 'inline-block';
+    }).finally(() => {
+        experimentSaveInProgress = false;
+    });
+}
+
+function createSubmissionId() {
+    const bytes = new Uint8Array(16);
+    window.crypto.getRandomValues(bytes);
+    return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function createTargetData(position) {
+    return {
+        x: position.x,
+        y: position.y,
+        color: position.color || defaultTargetColor,
+        disappearing: position.disappearing === true,
+        time: 0
+    };
+}
+
+function positionTarget(existingTargets = [], occupiedPlayers = player, columns = currentColumns, columnOffset = 0) {
+    const occupiedPositions = [...occupiedPlayers, ...existingTargets];
+    const availablePositions = [];
+
+    for (let x = columnOffset + 1; x <= columnOffset + columns; x++) {
+        for (let y = 1; y <= row; y++) {
+            if (!occupiedPositions.some(position => position.x === x && position.y === y)) {
+                availablePositions.push({ x, y });
+            }
+        }
+    }
+
+    if (availablePositions.length === 0) return null;
+    return createTargetData({
+        ...availablePositions[Math.floor(Math.random() * availablePositions.length)],
+        color: defaultTargetColor,
+        disappearing: false
+    });
+}
+
+function updateTargetDisappearance(targetList = targets, now = Date.now(), startUninitialized = true) {
+    return targetList.filter(target => {
+        if (!target.disappearing) return true;
+        const fadeStartedAt = targetFadeStartedAt.get(target);
+        if (fadeStartedAt === undefined) {
+            if (startUninitialized) targetFadeStartedAt.set(target, now);
+            return true;
+        }
+        return now - fadeStartedAt < targetFadeDuration;
+    });
+}
+
+function updateTargetTimes(targetList = targets, now = Date.now()) {
+    if (trialStartedAt === null) return;
+    targetList.forEach(target => {
+        target.time = now - trialStartedAt;
+        const targetRecord = targetTrialRecords.get(target);
+        if (targetRecord) targetRecord.time = target.time;
+        const opponentTargetRecord = opponentTargetTrialRecords.get(target);
+        if (opponentTargetRecord) opponentTargetRecord.time = target.time;
+    });
+}
+
+function move() {
+    const now = Date.now();
+    playerHasMoved = true;
+    targets = updateTargetDisappearance(targets, now);
+    updateTargetTimes(targets, now);
+
+    if (exitVisible && isExitPosition(player[0])) {
+        completeTrial();
+        return;
+    }
+
+    if (directionQueue.length > 0) {
+        direction = directionQueue.shift();
+    }
+
+    const newHead = { x: player[0].x, y: player[0].y };
+    switch (direction) {
+        case 'up':
+            newHead.y--;
+            break;
+        case 'down':
+            newHead.y++;
+            break;
+        case 'left':
+            newHead.x--;
+            break;
+        case 'right':
+            newHead.x++;
+            break;
+    }
+
+    if (checkCollision(newHead)) {
+        gameOver();
+        return;
+    }
+
+    player.unshift(newHead);
+    player.pop();
+
+    if (currentTrialLog && trialStartedAt !== null) {
+        playerStepCounter++;
+        currentTrialLog.playerPath.push({
+            step: playerStepCounter,
+            x: newHead.x,
+            y: newHead.y,
+            direction,
+            elapsedMs: now - trialStartedAt
+        });
+    }
+
+    const collectibleTargets = roomType === '1' ? [...targets, ...opponentTargets] : targets;
+    const collectedTarget = collectibleTargets.find(target => newHead.x === target.x && newHead.y === target.y);
+    if (collectedTarget) {
+        const collectedAt = Date.now();
+        collectedTarget.time = collectedAt - trialStartedAt;
+        const targetSet = targets.includes(collectedTarget) ? 'player' : 'opponent';
+        const targetRecord = targetTrialRecords.get(collectedTarget);
+        if (targetRecord) {
+            targetRecord.picked = true;
+            targetRecord.time = collectedTarget.time;
+        }
+        const opponentTargetRecord = opponentTargetTrialRecords.get(collectedTarget);
+        if (opponentTargetRecord) {
+            opponentTargetRecord.picked = true;
+            opponentTargetRecord.pickedBy = 'player';
+            opponentTargetRecord.time = collectedTarget.time;
+        }
+        const collectedEntry = {
+            trial,
+            targetIndex: collectibleTargets.indexOf(collectedTarget),
+            targetSet,
+            x: collectedTarget.x,
+            y: collectedTarget.y,
+            color: collectedTarget.color,
+            disappearing: collectedTarget.disappearing,
+            timeMs: collectedTarget.time
+        };
+        collectedPlayerTargets.push(collectedEntry);
+        if (currentTrialLog) {
+            currentTrialLog.playerCollected.push(collectedEntry);
+        }
+        console.log("Target collected:", collectedEntry);
+        targets = [];
+        if (roomType === '1') opponentTargets = [];
+        exitVisible = true;
+    }
+
+    if (exitVisible && isExitPosition(newHead)) {
+        completeTrial();
+    }
+}
+
+function moveOpponent() {
+    const now = Date.now();
+    opponentTargets = updateTargetDisappearance(opponentTargets, now);
+    updateTargetTimes(opponentTargets, now);
+
+    if (opponent.length === 0) return;
+
+    const head = opponent[0];
+    const targetIndex = opponentTargetIndexByTrial[trial];
+    const targetList = roomType === '1' ? [...opponentTargets, ...targets] : opponentTargets;
+    const destination = opponentExitVisible ? getOpponentExitPosition() :
+        roomType === '2' ? opponentAssignedTarget : targetList[targetIndex] || targetList[0];
+    if (!destination) return;
+
+    const opponentColumnOffset = roomType === '1' ? 0 : getOpponentColumnOffset();
+    const opponentColumns = roomType === '1' ? currentColumns : column;
+    const preferredDirections = [];
+    if (destination.x < head.x) preferredDirections.push('left');
+    if (destination.x > head.x) preferredDirections.push('right');
+    if (destination.y < head.y) preferredDirections.push('up');
+    if (destination.y > head.y) preferredDirections.push('down');
+    const nextDirection = preferredDirections.find(candidate =>
+        !checkCollision(getNextPosition(head, candidate), opponentColumns, opponentColumnOffset)
+    );
+    if (!nextDirection) return;
+
+    opponentDirection = nextDirection;
+    const newHead = getNextPosition(head, opponentDirection);
+    opponent[0] = newHead;
+
+    if (currentTrialLog && trialStartedAt !== null) {
+        opponentStepCounter++;
+        currentTrialLog.opponentPath.push({
+            step: opponentStepCounter,
+            x: newHead.x,
+            y: newHead.y,
+            direction: opponentDirection,
+            elapsedMs: now - trialStartedAt
+        });
+    }
+
+    const collectibleTargets = roomType === '1' ? [...opponentTargets, ...targets] : opponentTargets;
+    let collectedTarget = null;
+    if (roomType === '1') {
+        collectedTarget = collectibleTargets.find(target => target.x === newHead.x && target.y === newHead.y);
+    } else if (opponentTargets.includes(opponentAssignedTarget) &&
+        opponentAssignedTarget.x === newHead.x && opponentAssignedTarget.y === newHead.y) {
+        collectedTarget = opponentAssignedTarget;
+    }
+    if (collectedTarget) {
+        const collectedTimeMs = Date.now() - trialStartedAt;
+        collectedTarget.time = collectedTimeMs;
+        const targetSet = opponentTargets.includes(collectedTarget) ? 'opponent' : 'player';
+        const opponentTargetRecord = opponentTargetTrialRecords.get(collectedTarget);
+        if (opponentTargetRecord) {
+            opponentTargetRecord.picked = true;
+            opponentTargetRecord.pickedBy = 'opponent';
+            opponentTargetRecord.time = collectedTarget.time;
+        }
+        const oppCollectedEntry = {
+            trial,
+            targetSet,
+            x: collectedTarget.x,
+            y: collectedTarget.y,
+            color: collectedTarget.color,
+            disappearing: collectedTarget.disappearing,
+            timeMs: collectedTimeMs
+        };
+        if (currentTrialLog) {
+            currentTrialLog.opponentCollected.push(oppCollectedEntry);
+        }
+        console.log('Opponent target collected:', oppCollectedEntry);
+        if (roomType === '2') {
+            opponentTargets = [];
+        } else {
+            opponentTargets = opponentTargets.filter(target => target !== collectedTarget);
+            targets = targets.filter(target => target !== collectedTarget);
+        }
+        opponentExitVisible = true;
+    }
+
+    if (opponentExitVisible && isOpponentExitPosition(newHead)) {
+        opponent = [];
+        opponentExitVisible = false;
+        opponentReachedExit = true;
+        startPlayerLoop();
+    }
+}
+
+function getNextPosition(position, moveDirection) {
+    const nextPosition = { x: position.x, y: position.y };
+    switch (moveDirection) {
+        case 'up':
+            nextPosition.y--;
+            break;
+        case 'down':
+            nextPosition.y++;
+            break;
+        case 'left':
+            nextPosition.x--;
+            break;
+        case 'right':
+            nextPosition.x++;
+            break;
+    }
+    return nextPosition;
+}
+
+function isExitPosition(position) {
+    const exitPosition = getExitPosition();
+    return position.x === exitPosition.x && position.y === exitPosition.y;
+}
+
+function isOpponentExitPosition(position) {
+    const exitPosition = getOpponentExitPosition();
+    return position.x === exitPosition.x && position.y === exitPosition.y;
+}
+
+function checkCollision(position, columns = currentColumns, columnOffset = 0) {
+    return position.x < columnOffset + 1 || position.x > columnOffset + columns ||
+        position.y < 1 || position.y > row;
+}
+
+function gameOver() {
+    console.log("HIT WALL");
+    if (currentTrialLog) {
+        currentTrialLog.playerWallHits++;
+    }
+    stopPlayerLoop();
+    clearInterval(opponentInterval);
+    gameStarted = false;
+    board.classList.add("crashed");
+    setTimeout(resetPlayer, 1000);
+}
+
+function resetPlayer() {
+    board.classList.remove("crashed");
+    player = [{ x: Math.ceil(column / 2), y: row }];
+    direction = 'up';
+    directionQueue = [];
+    gameStarted = true;
+    startLoop();
+}
+
+function handleMovement(event) {
+    if (!gameStarted || !playerCanMove) {
+        return;
+    }
+
+    let newDirection;
+
+    switch (event.key) {
+        case 'ArrowUp':
+        case 'w':
+            newDirection = 'up';
+            break;
+        case 'ArrowLeft':
+        case 'a':
+            newDirection = 'left';
+            break;
+        case 'ArrowDown':
+        case 's':
+            newDirection = 'down';
+            break;
+        case 'ArrowRight':
+        case 'd':
+            newDirection = 'right';
+            break;
+        default:
+            return;
+    }
+
+    event.preventDefault();
+
+    const lastDirection = directionQueue.length > 0 ? directionQueue[directionQueue.length - 1] : direction;
+    if (newDirection !== lastDirection && directionQueue.length < 2) {
+        directionQueue.push(newDirection);
+    }
+}
+</script>
+</body>
+</html>
