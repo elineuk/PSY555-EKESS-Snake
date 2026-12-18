@@ -190,13 +190,13 @@ const targetLocationsByTrial = {
     ],
 
     3: [
-        {x: 7, y: 5, color: "gold", disappearing: false},
-        {x: 15, y: 5, color: "gold", disappearing: true},
+        {x: 7, y: 2, color: "gold", disappearing: false},
+        {x: 15, y: 2, color: "gold", disappearing: true},
     ],
 
     4: [
-        {x: 7, y: 17, color: "gold", disappearing: false},
-        {x: 15, y: 17, color: "gold", disappearing: true},
+        {x: 7, y: 12, color: "gold", disappearing: false},
+        {x: 15, y: 12, color: "gold", disappearing: true},
     ],
 
     5: [
@@ -230,13 +230,13 @@ const targetLocationsByTrial = {
     ],
 
     8: [
-        {x: 7, y: 17, color: "red", disappearing: true},
-        {x: 15, y: 17, color: "blue", disappearing: true},
+        {x: 7, y: 12, color: "red", disappearing: true},
+        {x: 15, y: 12, color: "blue", disappearing: true},
         {x: 2, y: 2, color: "black", disappearing: false},
     ],
 
     9: [
-        {x: 6, y: 17, color: "black", disappearing: true},
+        {x: 6, y: 15, color: "black", disappearing: true},
         {x: 18, y: 2, color: "gold", disappearing: false},
     ],
 
@@ -365,45 +365,36 @@ let opponentMovementSpeed = playerMovementSpeed / 1.5
 
 let gameStarted = false;
 let participantFormOpened = false;
+let playerHasMoved = false;
 
-//CHANGE THIS TO CHANGE HOW LONG THE PLAYER WAITS BEFORE THEY CAN MOVE (ms)
-// const playerStartDelay = 1500;
-const playerStartDelay = 1000;
-
-let playerStartTimeout;
-//false during the start delay, so key presses are ignored until the player can actually move
+//The player remains locked until the opponent reaches its exit.
 let playerCanMove = false;
+let opponentReachedExit = false;
 
 //one place to (re)start the game loop, so we don't repeat this block
 function startLoop() {
     clearInterval(gameInterval);
-    clearTimeout(playerStartTimeout);
+    gameInterval = null;
     playerCanMove = false;
-    const now = Date.now();
-    [...targets].forEach(target => {
-        if (target.disappearing && !targetFadeStartedAt.has(target)) {
-            targetFadeStartedAt.set(target, now);
-        }
-    });
-
-    //player only starts moving after the delay; the opponent starts straight away
-    playerStartTimeout = setTimeout(() => {
-        if (!gameStarted) return;
-        playerCanMove = true;
-        directionQueue = [];
-        gameInterval = setInterval(() => {
-            move();
-            draw();
-        }, playerMovementSpeed);
-    }, playerStartDelay);
 
     startOpponentLoop();
+    if (opponentReachedExit) startPlayerLoop();
+}
+
+function startPlayerLoop() {
+    if (!gameStarted || !opponentReachedExit || gameInterval !== null) return;
+    playerCanMove = true;
+    directionQueue = [];
+    gameInterval = setInterval(() => {
+        move();
+        draw();
+    }, playerMovementSpeed);
 }
 
 //stops the player loop AND any pending delayed start
 function stopPlayerLoop() {
-    clearTimeout(playerStartTimeout);
     clearInterval(gameInterval);
+    gameInterval = null;
     playerCanMove = false;
 }
 
@@ -417,7 +408,7 @@ function startOpponentLoop() {
 }
 
 function draw(){
-    targets = updateTargetDisappearance(targets);
+    targets = updateTargetDisappearance(targets, Date.now(), playerHasMoved);
     opponentTargets = updateTargetDisappearance(opponentTargets);
     board.innerHTML = '';
     opponentBoard.innerHTML = '';
@@ -504,6 +495,8 @@ function initializeTrial() {
     opponentTargets = [];
     exitVisible = false;
     opponentExitVisible = false;
+    opponentReachedExit = false;
+    playerHasMoved = false;
     changeRoomType(roomTypeByTrial[trial] || '2');
 
     player = [{x: Math.ceil(column / 2), y: row}];
@@ -722,12 +715,12 @@ function positionTarget(existingTargets = [], occupiedPlayers = player, columns 
     });
 }
 
-function updateTargetDisappearance(targetList = targets, now = Date.now()) {
+function updateTargetDisappearance(targetList = targets, now = Date.now(), startUninitialized = true) {
     return targetList.filter(target => {
         if (!target.disappearing) return true;
         const fadeStartedAt = targetFadeStartedAt.get(target);
         if (fadeStartedAt === undefined) {
-            targetFadeStartedAt.set(target, now);
+            if (startUninitialized) targetFadeStartedAt.set(target, now);
             return true;
         }
         return now - fadeStartedAt < targetFadeDuration;
@@ -747,6 +740,7 @@ function updateTargetTimes(targetList = targets, now = Date.now()) {
 
 function move() {
     const now = Date.now();
+    playerHasMoved = true;
     targets = updateTargetDisappearance(targets, now);
     updateTargetTimes(targets, now);
 
@@ -892,6 +886,8 @@ function moveOpponent() {
     if (opponentExitVisible && isOpponentExitPosition(newHead)) {
         opponent = [];
         opponentExitVisible = false;
+        opponentReachedExit = true;
+        startPlayerLoop();
     }
 }
 
