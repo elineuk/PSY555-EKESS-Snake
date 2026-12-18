@@ -11,3 +11,6 @@ The project can be ran from the [hosting website](https://psyresearch.abertay.ac
 index.html
 ```
 Alternatively, it can be ran from local host, though the telemetry of saving information will not be saved.
+
+## Contributors
+Ellis Paterson, Kyle Reid, Elliot Line, Sean Griffin, Sreelekshmi Ramakrishna Pillai
